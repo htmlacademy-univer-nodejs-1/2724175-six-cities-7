@@ -419,8 +419,8 @@ paths:
                 properties:
                   avatarPath:
                     type: string
-                    format: uri
-                    example: https://14.design.htmlacademy.pro/avatars/music.jpg
+                    format: uri-reference
+                    example: /upload/Spn4MpvyPq9Hq9TSaB-LJ.jpg
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -429,8 +429,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
 
   /images:
     post:
@@ -600,7 +598,7 @@ components:
           example: music@example.com
         avatarPath:
           type: string
-          format: uri
+          format: uri-reference
           description: Ссылка на аватар. Если аватар не загружен — изображение по умолчанию
           example: https://14.design.htmlacademy.pro/avatars/default.png
         type:

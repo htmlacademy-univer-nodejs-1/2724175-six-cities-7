@@ -57,5 +57,15 @@ export const configSchema: convict.Schema<AppConfig> = {
     default: null,
     env: 'SALT',
     sensitive: true
+  },
+  UPLOAD_DIRECTORY: {
+    doc: 'Директория для загруженных файлов',
+    format: (value: unknown) => {
+      if (typeof value !== 'string' || !value.trim() || value.includes('\0')) {
+        throw new Error('Ожидается непустой путь к директории.');
+      }
+    },
+    default: null,
+    env: 'UPLOAD_DIRECTORY'
   }
 };

@@ -1,7 +1,10 @@
 import { Request, Response } from 'express';
+import { rm } from 'node:fs/promises';
 import { StatusCodes } from 'http-status-codes';
+import { DocumentExistsMiddleware } from '../../shared/libs/rest/document-exists.middleware.js';
 import { Controller } from '../../shared/libs/rest/controller.js';
 import { HttpError } from '../../shared/libs/rest/exception-filter.js';
+import { UploadFileMiddleware } from '../../shared/libs/rest/upload-file.middleware.js';
 import { ValidateDtoMiddleware } from '../../shared/libs/rest/validate-dto.middleware.js';
 import { ValidateObjectIdMiddleware } from '../../shared/libs/rest/validate-object-id.middleware.js';
 import { UserService } from '../../shared/modules/user/user-service.interface.js';
@@ -9,12 +12,18 @@ import { userResponse } from './responses.js';
 import { LoginBody, RegisterBody } from './user-request.dto.js';
 
 export class UsersController extends Controller {
-  constructor(private readonly users: UserService, private readonly salt: string) {
+  private readonly avatarUpload: UploadFileMiddleware;
+
+  constructor(private readonly users: UserService, private readonly salt: string, uploadDirectory: string) {
     super();
+    this.avatarUpload = new UploadFileMiddleware(uploadDirectory, 'avatar');
     this.addRoute({ method: 'post', path: '/register', handler: this.create, middleware: [new ValidateDtoMiddleware(RegisterBody)] });
     this.addRoute({ method: 'post', path: '/login', handler: this.login, middleware: [new ValidateDtoMiddleware(LoginBody)] });
     this.addRoute({ method: 'get', path: '/login/me', handler: this.me });
-    this.addRoute({ method: 'post', path: '/:userId/avatar', handler: this.uploadAvatar, middleware: [new ValidateObjectIdMiddleware('userId')] });
+    this.addRoute({ method: 'post', path: '/:userId/avatar', handler: this.uploadAvatar, middleware: [
+      new ValidateObjectIdMiddleware('userId'), this.avatarUpload,
+      new DocumentExistsMiddleware(users, 'userId', 'Пользователь не найден.')
+    ] });
   }
 
   private async create(request: Request<Record<string, string>, unknown, RegisterBody>, response: Response): Promise<void> {
@@ -37,7 +46,21 @@ export class UsersController extends Controller {
     throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Проверка авторизации пока недоступна.');
   }
 
-  private async uploadAvatar(): Promise<void> {
-    throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Загрузка аватара пока недоступна.');
+  private async uploadAvatar(request: Request, response: Response): Promise<void> {
+    const file = request.file;
+    if (!file) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Файл не передан.');
+    }
+    const avatarPath = `/upload/${file.filename}`;
+    await this.avatarUpload.save(file);
+    try {
+      if (!await this.users.updateById(request.params.userId, { avatar: avatarPath })) {
+        throw new HttpError(StatusCodes.NOT_FOUND, 'Пользователь не найден.');
+      }
+    } catch (error) {
+      await rm(file.path, { force: true });
+      throw error;
+    }
+    this.created(response, { avatarPath });
   }
 }
