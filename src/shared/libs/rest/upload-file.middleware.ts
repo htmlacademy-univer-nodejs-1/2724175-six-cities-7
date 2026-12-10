@@ -1,10 +1,6 @@
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { NextFunction, Request, RequestHandler, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import mime from 'mime-types';
 import multer from 'multer';
-import { nanoid } from 'nanoid';
 import { HttpError } from './exception-filter.js';
 import { Middleware } from './middleware.interface.js';
 
@@ -20,7 +16,7 @@ const multipartErrors = new Set([
 export class UploadFileMiddleware implements Middleware {
   private readonly parse: RequestHandler;
 
-  constructor(private readonly directory: string, field: string) {
+  constructor(field: string) {
     this.parse = multer({
       storage: multer.memoryStorage(),
       limits: { fileSize: MAX_FILE_SIZE, files: 1, fields: 0 }
@@ -44,16 +40,9 @@ export class UploadFileMiddleware implements Middleware {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Файл не передан.');
     }
     const signature = signatures.get(file.mimetype);
-    const extension = mime.extension(file.mimetype);
-    if (!signature || !extension || !file.buffer.subarray(0, signature.length).equals(signature)) {
+    if (!signature || !file.buffer.subarray(0, signature.length).equals(signature)) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Допустимы только изображения JPG и PNG.');
     }
-    file.filename = `${nanoid()}.${extension === 'jpeg' ? 'jpg' : extension}`;
-    file.path = join(this.directory, file.filename);
     next();
-  }
-
-  public async save(file: Express.Multer.File): Promise<void> {
-    await writeFile(file.path, file.buffer, { flag: 'wx' });
   }
 }

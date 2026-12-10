@@ -12,6 +12,8 @@ import { CITY_LOCATIONS } from '../../shared/types/index.js';
 import { CreateOfferBody, OfferListQuery, PremiumParams, UpdateOfferBody } from './offer-request.dto.js';
 import { offerPreview, offerResponse } from './responses.js';
 
+type OfferParams = { offerId: string };
+
 export class OffersController extends Controller {
   constructor(private readonly offers: OfferService, users: UserService) {
     super();
@@ -26,17 +28,17 @@ export class OffersController extends Controller {
     this.addRoute({ method: 'delete', path: '/:offerId', handler: this.delete, middleware: [offerId, offerExists] });
   }
 
-  private async index(request: Request, response: Response): Promise<void> {
-    const { limit } = request.query as unknown as OfferListQuery;
+  private async index(request: Request<Record<string, string>, unknown, unknown, OfferListQuery>, response: Response): Promise<void> {
+    const { limit } = request.query;
     this.ok(response, (await this.offers.find(limit)).map((offer) => offerPreview(offer, false)));
   }
 
-  private async premium(request: Request, response: Response): Promise<void> {
-    const { city } = request.params as unknown as PremiumParams;
+  private async premium(request: Request<PremiumParams>, response: Response): Promise<void> {
+    const { city } = request.params;
     this.ok(response, (await this.offers.findPremiumByCity(city)).map((offer) => offerPreview(offer, false)));
   }
 
-  private async show(request: Request, response: Response): Promise<void> {
+  private async show(request: Request<OfferParams>, response: Response): Promise<void> {
     this.ok(response, offerResponse(await this.findOffer(request.params.offerId), false));
   }
 
@@ -46,7 +48,7 @@ export class OffersController extends Controller {
     this.created(response, offerResponse(await this.findOffer(offer.id), false));
   }
 
-  private async update(request: Request<Record<string, string>, unknown, Partial<UpdateOfferBody>>, response: Response): Promise<void> {
+  private async update(request: Request<OfferParams, unknown, Partial<UpdateOfferBody>>, response: Response): Promise<void> {
     const { city, ...dto } = request.body;
     const offer = await this.offers.updateById(request.params.offerId, {
       ...dto, city: city === undefined ? undefined : { name: city, location: CITY_LOCATIONS[city] }
@@ -57,7 +59,7 @@ export class OffersController extends Controller {
     this.ok(response, offerResponse(offer, false));
   }
 
-  private async delete(request: Request, response: Response): Promise<void> {
+  private async delete(request: Request<OfferParams>, response: Response): Promise<void> {
     if (!await this.offers.deleteById(request.params.offerId)) {
       throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено.');
     }

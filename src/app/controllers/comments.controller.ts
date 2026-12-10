@@ -10,6 +10,8 @@ import { UserService } from '../../shared/modules/user/user-service.interface.js
 import { CreateCommentBody } from './comment-request.dto.js';
 import { commentResponse } from './responses.js';
 
+type OfferParams = { offerId: string };
+
 export class CommentsController extends Controller {
   constructor(private readonly comments: CommentService, offers: OfferService, users: UserService) {
     super();
@@ -21,12 +23,12 @@ export class CommentsController extends Controller {
     this.addRoute({ method: 'post', path, handler: this.create, middleware: [offerId, new ValidateDtoMiddleware(CreateCommentBody), offerExists, authorExists] });
   }
 
-  private async index(request: Request, response: Response): Promise<void> {
+  private async index(request: Request<OfferParams>, response: Response): Promise<void> {
     const { offerId } = request.params;
     this.ok(response, (await this.comments.findByOfferId(offerId)).map(commentResponse));
   }
 
-  private async create(request: Request<Record<string, string>, unknown, CreateCommentBody>, response: Response): Promise<void> {
+  private async create(request: Request<OfferParams, unknown, CreateCommentBody>, response: Response): Promise<void> {
     const { offerId } = request.params;
     const { text, rating, authorId } = request.body;
     const comment = await this.comments.create({ text, rating, offer: new Types.ObjectId(offerId), author: new Types.ObjectId(authorId) });
