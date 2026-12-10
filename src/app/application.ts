@@ -1,4 +1,6 @@
 import express from 'express';
+import { mkdir } from 'node:fs/promises';
+import { resolve as resolvePath } from 'node:path';
 import { Server } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { StatusCodes } from 'http-status-codes';
@@ -31,8 +33,10 @@ export class Application {
   ) {}
 
   public async init(): Promise<Server> {
-    this.registerMiddleware();
-    this.registerRoutes();
+    const uploadDirectory = resolvePath(this.config.get('UPLOAD_DIRECTORY'));
+    await mkdir(uploadDirectory, { recursive: true });
+    this.registerMiddleware(uploadDirectory);
+    this.registerRoutes(uploadDirectory);
     this.app.use(new ExceptionFilter(this.logger).catch);
     const host = this.config.get('DB_HOST');
     const address = host.includes(':') ? `[${host}]` : host;
@@ -60,9 +64,12 @@ export class Application {
     }
   }
 
-  private registerMiddleware(): void {
+  private registerMiddleware(uploadDirectory: string): void {
     this.app.disable('x-powered-by');
     this.app.use(express.json());
+    this.app.use('/upload', express.static(uploadDirectory, {
+      index: false, redirect: false, setHeaders: (response) => response.setHeader('X-Content-Type-Options', 'nosniff')
+    }));
     this.app.get('/static/default-avatar.jpg', (_request, response, next) => {
       response.sendFile(fileURLToPath(new URL('../../markup/img/avatar-max.jpg', import.meta.url)), (error) => {
         if (error) {
@@ -72,11 +79,11 @@ export class Application {
     });
   }
 
-  private registerRoutes(): void {
+  private registerRoutes(uploadDirectory: string): void {
     this.app.use('/offers', new OffersController(this.offers, this.users).router);
     this.app.use('/offers', new CommentsController(this.comments, this.offers, this.users).router);
     this.app.use('/favorites', new FavoritesController(this.offers, this.users).router);
-    this.app.use('/users', new UsersController(this.users, this.config.get('SALT')).router);
+    this.app.use('/users', new UsersController(this.users, this.config.get('SALT'), uploadDirectory).router);
     this.app.use('/images', new ImagesController().router);
     this.app.use((_request, _response, next) => {
       next(new HttpError(StatusCodes.NOT_FOUND, 'Маршрут не найден.'));

@@ -29,7 +29,7 @@ export class ConvictConfig implements Config {
     try {
       config.validate({ allowed: 'strict' });
     } catch {
-      throw new Error('Некорректная конфигурация. Обязательны PORT (1–65535), DB_HOST (IP-адрес) и SALT (непустая строка).');
+      throw new Error('Некорректная конфигурация. Обязательны PORT (1–65535), DB_HOST (IP-адрес), SALT и UPLOAD_DIRECTORY (непустые строки).');
     }
     this.config = config;
   }

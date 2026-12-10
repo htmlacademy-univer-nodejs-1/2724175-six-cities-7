@@ -1,6 +1,9 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { Component } from '../dist/shared/di/component.js';
 import { createContainer } from '../dist/shared/di/container.js';
@@ -30,7 +33,10 @@ async function start(t, overrides = {}) {
   const container = createContainer();
   const logs = [];
   container.rebind(Component.Logger).toConstantValue({ info() {}, warn() {}, error: (...args) => logs.push(args) });
-  const config = { PORT: 0, DB_HOST: '127.0.0.1', DB_PORT: 27017, DB_USER: 'test', DB_PASSWORD: 'test', DB_NAME: 'test', SALT: 'test' };
+  const directory = await mkdtemp(join(tmpdir(), 'six-cities-upload-test-'));
+  const uploadDirectory = join(directory, 'files');
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const config = { UPLOAD_DIRECTORY: uploadDirectory, PORT: 0, DB_HOST: '127.0.0.1', DB_PORT: 27017, DB_USER: 'test', DB_PASSWORD: 'test', DB_NAME: 'test', SALT: 'test' };
   container.rebind(Component.Config).toConstantValue({ get: (key) => config[key] });
   container.rebind(Component.DatabaseClient).toConstantValue({ connect: async () => {}, disconnect: async () => {} });
   container.rebind(Component.OfferService).toConstantValue({
@@ -39,7 +45,7 @@ async function start(t, overrides = {}) {
     ...overrides.offers
   });
   container.rebind(Component.UserService).toConstantValue({
-    create: async () => user, findById: async (value) => value === id ? user : null, ...overrides.users
+    create: async () => user, exists: async (value) => value === id, findById: async (value) => value === id ? user : null, ...overrides.users
   });
   container.rebind(Component.CommentService).toConstantValue({ ...overrides.comments });
   const server = await container.get(Component.Application).init();
@@ -48,7 +54,7 @@ async function start(t, overrides = {}) {
     server.close();
     await closed;
   });
-  return { request: (path, options) => fetch(`http://127.0.0.1:${server.address().port}${path}`, options), logs };
+  return { request: (path, options) => fetch(`http://127.0.0.1:${server.address().port}${path}`, options), logs, uploadDirectory };
 }
 
 const json = (body) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body });
@@ -110,7 +116,6 @@ test('заглушки возвращают 501 после проверки вх
   assert.equal((await request('/users/login', json(JSON.stringify({ email: user.email, password: 'demo1234' })))).status, 501);
   assert.equal((await request('/users/login/me')).status, 501);
   assert.equal((await request('/users/invalid/avatar', { method: 'POST' })).status, 400);
-  assert.equal((await request(`/users/${id}/avatar`, { method: 'POST' })).status, 501);
   assert.equal((await request('/images', { method: 'POST' })).status, 501);
 });
 
@@ -195,7 +200,7 @@ test('валидация отклоняет некорректные ObjectId и
   const { request } = await start(t, { offers: {
     find: unexpected, findById: unexpected, findPremiumByCity: unexpected, exists: unexpected,
     updateById: unexpected, deleteById: unexpected
-  }, users: { findById: unexpected } });
+  }, users: { exists: unexpected } });
   const paths = [
     ['/offers?limit=0'], ['/offers?limit=1&limit=2'], ['/offers?limit=9007199254740992'], ['/offers/cities/Rome/premium'],
     ['/offers/bad'], ['/offers/bad', 'PATCH'], ['/offers/bad', 'DELETE'], ['/offers/bad/comments'],
@@ -210,7 +215,7 @@ test('валидация отклоняет некорректные ObjectId и
 test('валидация DTO не передаёт невалидное тело в сервисы', async (t) => {
   const unexpected = () => assert.fail('Невалидный запрос передан в сервис');
   const { request } = await start(t, { offers: { updateById: unexpected, create: unexpected, exists: unexpected },
-    users: { findById: unexpected, create: unexpected }, comments: { create: unexpected } });
+    users: { exists: unexpected, create: unexpected }, comments: { create: unexpected } });
   for (const body of [[], {}, { ...offerBody, images: [] }, { ...offerBody, location: [{ ...location }] },
     { ...offerBody, location: { ...location, latitude: 91 } }, { ...offerBody, authorId: 'bad' },
     { ...offerBody, price: '150' }, { ...offerBody, rating: 5 }]) {
@@ -233,7 +238,7 @@ test('валидация DTO не передаёт невалидное тело
 test('вложенные объекты проверяются до преобразования DTO и не доходят до сервисов', async (t) => {
   const unexpected = () => assert.fail('Невалидный запрос передан в сервис');
   const { request, logs } = await start(t, { offers: { create: unexpected, updateById: unexpected },
-    users: { findById: unexpected } });
+    users: { exists: unexpected } });
   const invalidLocations = [
     { ...location, latitude: { constructor: 'не конструктор', value: 1 } },
     { ...location, constructor: null },
@@ -251,7 +256,7 @@ test('вложенные объекты проверяются до преобр
 test('ссылки на изображения в запросах требуют префикс http:// или https://', async (t) => {
   const unexpected = () => assert.fail('Невалидный запрос передан в сервис');
   const { request } = await start(t, { offers: { create: unexpected, updateById: unexpected },
-    users: { findById: unexpected } });
+    users: { exists: unexpected } });
   for (const url of ['http:example.com/photo.jpg', 'ftp://example.com/photo.jpg']) {
     for (const patch of [{ previewImage: url }, { images: [url, ...offerBody.images.slice(1)] }]) {
       assert.equal((await request('/offers', json(JSON.stringify({ ...offerBody, ...patch })))).status, 400);
@@ -276,5 +281,72 @@ test('исчезновение предложения при записи даё
     const response = await send();
     assert.equal(response.status, 500);
     assert.deepEqual(await response.json(), { error: 'Внутренняя ошибка сервера.' });
+  }
+});
+
+
+function multipart(bytes, type = 'image/png', field = 'avatar') {
+  const body = new FormData();
+  body.append(field, new Blob([bytes], { type }), 'original-name.bin');
+  return { method: 'POST', body };
+}
+
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2hYAAAAASUVORK5CYII=', 'base64');
+
+test('аватар сохраняется с новым именем, обновляет пользователя и отдаётся как статика', async (t) => {
+  let avatar;
+  const { request, uploadDirectory } = await start(t, { users: { updateById: async (value, dto) => {
+    assert.equal(value, id);
+    avatar = dto.avatar;
+    return user;
+  } } });
+  for (const [bytes, type, extension] of [
+    [png, 'image/png', 'png'],
+    [await readFile(new URL('../markup/img/avatar-max.jpg', import.meta.url)), 'image/jpeg', 'jpg']
+  ]) {
+    const response = await request(`/users/${id}/avatar`, multipart(bytes, type));
+    assert.equal(response.status, 201);
+    const { avatarPath } = await response.json();
+    assert.equal(avatar, avatarPath);
+    assert.match(avatarPath, new RegExp(`^/upload/[\\w-]{21}\\.${extension}$`));
+    assert.deepEqual(await readFile(join(uploadDirectory, avatarPath.split('/').pop())), bytes);
+    const image = await request(avatarPath);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), type);
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes);
+  }
+  assert.equal((await request('/static/default-avatar.jpg')).status, 200);
+  assert.equal((await readdir(uploadDirectory)).length, 2);
+});
+
+test('некорректная multipart-загрузка отклоняется до обращения к базе', async (t) => {
+  const unexpected = () => assert.fail('Невалидная загрузка дошла до сервиса');
+  const { request, uploadDirectory } = await start(t, { users: { exists: unexpected, updateById: unexpected } });
+  const path = `/users/${id}/avatar`;
+  const invalid = [
+    { method: 'POST' }, multipart(png, 'text/plain'), multipart(Buffer.from('не PNG')),
+    multipart(png, 'image/png', 'image'), multipart(Buffer.alloc(5 * 1024 * 1024 + 1)),
+    { method: 'POST', headers: { 'content-type': 'multipart/form-data' }, body: 'invalid' }
+  ];
+  for (const options of invalid) {
+    assert.equal((await request(path, options)).status, 400);
+  }
+  assert.deepEqual(await readdir(uploadDirectory), []);
+});
+
+test('аватар не остаётся на диске для отсутствующего или удалённого пользователя', async (t) => {
+  const { request, uploadDirectory } = await start(t, { users: { updateById: async () => null } });
+  for (const userId of [missingId, id]) {
+    assert.equal((await request(`/users/${userId}/avatar`, multipart(png))).status, 404);
+    assert.deepEqual(await readdir(uploadDirectory), []);
+  }
+});
+
+test('middleware возвращает 404 без чтения или изменения отсутствующего предложения', async (t) => {
+  const unexpected = () => assert.fail('Обработчик вызван для отсутствующего предложения');
+  const { request } = await start(t, { offers: { findById: unexpected, deleteById: unexpected, updateById: unexpected } });
+  const path = `/offers/${missingId}`;
+  for (const options of [{}, { ...json('{"price":200}'), method: 'PATCH' }, { method: 'DELETE' }]) {
+    assert.equal((await request(path, options)).status, 404);
   }
 });

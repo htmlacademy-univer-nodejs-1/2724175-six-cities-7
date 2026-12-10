@@ -6,6 +6,7 @@ export type AppConfig = {
   DB_PASSWORD: string;
   DB_NAME: string;
   SALT: string;
+  UPLOAD_DIRECTORY: string;
 };
 
 export interface Config {

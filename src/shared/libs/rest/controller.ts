@@ -1,12 +1,13 @@
-import { NextFunction, Request, Response, Router } from 'express';
+import { RequestHandler, Response, Router } from 'express';
+import { ParamsDictionary, Query } from 'express-serve-static-core';
 import asyncHandler from 'express-async-handler';
 import { StatusCodes } from 'http-status-codes';
 import { Middleware } from './middleware.interface.js';
 
-export interface Route {
+export interface Route<Params = ParamsDictionary, Body = unknown, ReqQuery = Query> {
   method: 'get' | 'post' | 'patch' | 'delete';
   path: string;
-  handler: (request: Request, response: Response, next: NextFunction) => Promise<void>;
+  handler: RequestHandler<Params, unknown, Body, ReqQuery>;
   middleware?: readonly Middleware[];
 }
 
@@ -17,9 +18,10 @@ export interface ControllerInterface {
 export abstract class Controller implements ControllerInterface {
   public readonly router = Router();
 
-  protected addRoute({ method, path, handler, middleware = [] }: Route): void {
+  protected addRoute<Params, Body, ReqQuery>({ method, path, handler, middleware = [] }: Route<Params, Body, ReqQuery>): void {
     const handlers = middleware.map((item) => asyncHandler(item.execute.bind(item)));
-    this.router[method](path, ...handlers, asyncHandler(handler.bind(this)));
+    const beforeHandler = handlers as RequestHandler<Params, unknown, Body, ReqQuery>[];
+    this.router[method](path, ...beforeHandler, asyncHandler(handler.bind(this)));
   }
 
   protected ok(response: Response, data: unknown): void {

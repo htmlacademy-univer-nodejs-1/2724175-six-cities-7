@@ -50,6 +50,10 @@ export class DefaultUserService implements UserService {
       { $pull: { favorites: new Types.ObjectId(offerId) } }, { new: true }).exec() as unknown as Promise<UserDocument | null>;
   }
 
+  public async exists(id: string): Promise<boolean> {
+    return Boolean(await this.userModel.exists({ _id: id }));
+  }
+
   public async findById(id: string): Promise<UserDocument | null> {
     const result = await this.userModel.findOne({ _id: id }).exec();
     return result ? (result as unknown as UserDocument) : null;

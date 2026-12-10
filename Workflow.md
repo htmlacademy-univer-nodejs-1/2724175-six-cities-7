@@ -104,7 +104,7 @@ npm run mock-server
 ## Запуск проекта
 
 Настройки приложения задаются в `.env` в корне проекта по образцу `.env.example`.
-`PORT`, `DB_HOST`, `DB_USER`, `DB_PASSWORD` и `SALT` обязательны; переменные окружения
+`PORT`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `SALT` и `UPLOAD_DIRECTORY` обязательны; переменные окружения
 процесса имеют приоритет над `.env`.
 
 - `PORT=3000` — целый номер порта от 1 до 65535.
@@ -114,6 +114,7 @@ npm run mock-server
 - `DB_PASSWORD=test` — пароль базы данных.
 - `DB_NAME=six-cities` — имя базы данных.
 - `SALT=example-only-change-before-use` — соль для хеширования, непустая строка.
+- `UPLOAD_DIRECTORY=./upload` — отдельная директория для загруженных файлов, доступных по `/upload`.
 
 ```bash
 npm start

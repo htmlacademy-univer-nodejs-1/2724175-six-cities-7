@@ -10,8 +10,8 @@ import { createContainer } from '../dist/shared/di/container.js';
 import { Component } from '../dist/shared/di/component.js';
 
 const main = fileURLToPath(new URL('../dist/main.js', import.meta.url));
-const valid = { PORT: '3123', DB_HOST: '127.0.0.1', DB_USER: 'admin', DB_PASSWORD: 'test', SALT: 'test-only-salt' };
-const required = ['PORT', 'DB_HOST', 'DB_USER', 'DB_PASSWORD', 'SALT'];
+const valid = { PORT: '3123', DB_HOST: '127.0.0.1', DB_USER: 'admin', DB_PASSWORD: 'test', SALT: 'test-only-salt', UPLOAD_DIRECTORY: './upload' };
+const required = ['PORT', 'DB_HOST', 'DB_USER', 'DB_PASSWORD', 'SALT', 'UPLOAD_DIRECTORY'];
 
 async function withDirectory(callback) {
   const directory = await mkdtemp(join(tmpdir(), 'six-cities-config-'));
@@ -24,7 +24,7 @@ async function withDirectory(callback) {
 
 function run(cwd, variables = {}, entry = [main]) {
   const env = { ...process.env };
-  for (const key of ['PORT', 'DB_HOST', 'DB_USER', 'DB_PASSWORD', 'SALT']) {
+  for (const key of ['PORT', 'DB_HOST', 'DB_USER', 'DB_PASSWORD', 'SALT', 'UPLOAD_DIRECTORY']) {
     delete env[key];
   }
   return spawnSync(process.execPath, entry, {
@@ -51,7 +51,7 @@ test('приложение слушает настроенный порт и н�
 
 test('dotenv загружает .env, переменные процесса имеют приоритет', async () => {
   await withDirectory(async (directory) => {
-    await writeFile(join(directory, '.env'), 'PORT=4000\nDB_HOST=::1\nDB_USER=admin\nDB_PASSWORD=test\nSALT=env-test-salt\n');
+    await writeFile(join(directory, '.env'), 'PORT=4000\nDB_HOST=::1\nDB_USER=admin\nDB_PASSWORD=test\nSALT=env-test-salt\nUPLOAD_DIRECTORY=./upload\n');
     const fromFile = run(directory, {}, startWithStubDatabase);
     assert.equal(fromFile.status, 0, fromFile.stderr);
     assert.equal(logs(fromFile)[0].port, 4000);
@@ -77,6 +77,7 @@ test('каждая настройка обязательна, неверные �
       cases.push({ ...valid, DB_HOST: host });
     }
     cases.push({ ...valid, SALT: '   ' });
+    cases.push({ ...valid, UPLOAD_DIRECTORY: '   ' });
     for (const variables of cases) {
       const result = run(directory, variables);
       assert.equal(result.status, 1, JSON.stringify(variables));
