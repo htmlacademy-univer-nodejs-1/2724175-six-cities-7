@@ -3,10 +3,7 @@ info:
   title: API сервера «Шесть городов»
   description: |-
     Список ресурсов и маршрутов REST API сервиса «Шесть городов».
-    Для маршрутов с необязательным Bearer-токеном отсутствие токена, его
-    недействительность или истечение срока действия означают гостевой запрос.
-    На защищённых маршрутах в этих случаях возвращается 401.
-    Серверного маршрута выхода нет: для выхода клиент удаляет токен.
+    Без действительного токена публичные маршруты доступны как гостю, закрытые возвращают 401.
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -235,7 +232,7 @@ paths:
       tags: [favorites]
       summary: Список избранных предложений
       operationId: getFavorites
-      description: Возвращает избранные предложения текущего пользователя, определённого по токену.
+      description: Возвращает избранные предложения текущего пользователя.
       security: [{bearerAuth: []}]
       responses:
         '200':
@@ -256,7 +253,7 @@ paths:
       tags: [favorites]
       summary: Добавление предложения в избранное
       operationId: addFavorite
-      description: Добавляет предложение в избранное текущего пользователя, определённого по токену.
+      description: Добавляет предложение в избранное текущего пользователя.
       security: [{bearerAuth: []}]
       responses:
         '200':
@@ -276,7 +273,7 @@ paths:
       tags: [favorites]
       summary: Удаление предложения из избранного
       operationId: removeFavorite
-      description: Удаляет предложение из избранного текущего пользователя, определённого по токену.
+      description: Удаляет предложение из избранного текущего пользователя.
       security: [{bearerAuth: []}]
       responses:
         '200':
@@ -297,9 +294,7 @@ paths:
       tags: [users]
       summary: Регистрация пользователя
       operationId: registerUser
-      description: |-
-        Создаёт нового пользователя. Доступно только гостям. Без токена, с недействительным
-        или просроченным токеном клиент считается гостем. Авторизованный клиент получает 403 до проверки тела запроса.
+      description: Создаёт пользователя. Доступно только гостям.
       security: [{}]
       requestBody:
         description: Информация для создания нового пользователя
@@ -335,7 +330,7 @@ paths:
       tags: [users]
       summary: Вход в закрытую часть приложения
       operationId: login
-      description: Проверяет email и пароль пользователя и возвращает JWT со сроком действия 24 часа.
+      description: Проверяет email и пароль и выдаёт JWT на 24 часа.
       security: [{}]
       requestBody:
         description: Логин и пароль пользователя
@@ -382,7 +377,7 @@ paths:
       tags: [users]
       summary: Загрузка аватара пользователя
       operationId: uploadAvatar
-      description: Загружает аватар в формате .jpg или .png для текущего пользователя, определённого по токену.
+      description: Загружает аватар в формате .jpg или .png для текущего пользователя.
       security: [{bearerAuth: []}]
       requestBody:
         description: Файл изображения аватара
@@ -422,7 +417,7 @@ paths:
       tags: [images]
       summary: Загрузка изображения
       operationId: uploadImage
-      description: Для авторизованного клиента возвращает 501. Загрузка пока не реализована, тело запроса не обрабатывается.
+      description: Загрузка пока не реализована.
       security: [{bearerAuth: []}]
       responses:
         '401':
@@ -602,7 +597,6 @@ components:
       properties:
         token:
           type: string
-          description: JWT со сроком действия 24 часа
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
     OfferPreview:
