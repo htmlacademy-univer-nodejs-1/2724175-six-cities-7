@@ -1,5 +1,5 @@
 @baseUrl = http://localhost:3000
-@userId = 6329c3d6a04ab1061c6425ea
+@token = замените-на-токен
 
 ### Регистрация — 201; повторный запрос с тем же email — 409
 POST {{baseUrl}}/users/register
@@ -12,7 +12,7 @@ Content-Type: application/json
   "type": "обычный"
 }
 
-### Вход — 501 на текущем этапе
+### Вход — 200; скопируйте значение token из ответа в @token (срок действия — 1 час)
 POST {{baseUrl}}/users/login
 Content-Type: application/json
 
@@ -21,11 +21,16 @@ Content-Type: application/json
   "password": "demo1234"
 }
 
-### Проверка авторизации — 501 на текущем этапе
+### Проверка авторизации — 200
+GET {{baseUrl}}/users/login/me
+Authorization: Bearer {{token}}
+
+### Проверка без токена — 401
 GET {{baseUrl}}/users/login/me
 
-### Загрузка аватара — подставьте существующий userId и путь к файлу
-POST {{baseUrl}}/users/{{userId}}/avatar
+### Загрузка аватара текущего пользователя — 201
+POST {{baseUrl}}/users/avatar
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=AvatarBoundary
 
 --AvatarBoundary

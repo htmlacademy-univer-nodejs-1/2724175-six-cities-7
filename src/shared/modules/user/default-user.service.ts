@@ -1,5 +1,3 @@
-import { scrypt } from 'node:crypto';
-import { promisify } from 'node:util';
 import { inject, injectable } from 'inversify';
 import { ReturnModelType } from '@typegoose/typegoose';
 import { Component } from '../../di/component.js';
@@ -11,8 +9,7 @@ import { OfferNotFoundError } from '../offer/offer-not-found.error.js';
 import { OfferEntity } from '../offer/offer.model.js';
 import { UserService } from './user-service.interface.js';
 import { UserDocument, UserEntity } from './user.model.js';
-
-const scryptAsync = promisify(scrypt);
+import { hashPassword } from './password.js';
 
 @injectable()
 export class DefaultUserService implements UserService {
@@ -23,7 +20,7 @@ export class DefaultUserService implements UserService {
   ) {}
 
   public async create(input: CreateUserDto, salt: string): Promise<UserDocument> {
-    const password = (await scryptAsync(input.password, salt, 64) as Buffer).toString('hex');
+    const password = await hashPassword(input.password, salt);
     await this.userModel.init();
     const { name, email, avatar, type } = input;
     const user = await this.userModel.create({ name, email, avatar, type, password }) as unknown as UserDocument;

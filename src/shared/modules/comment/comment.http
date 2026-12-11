@@ -1,18 +1,18 @@
 @baseUrl = http://localhost:3000
 @offerId = 6329c3d6a04ab1061c6425ea
-@authorId = 6329c3d6a04ab1061c6425eb
+@token = замените-на-токен
 
 ### Список комментариев — подставьте существующий offerId
 GET {{baseUrl}}/offers/{{offerId}}/comments
 
-### Добавление комментария — 201; подставьте существующий authorId
+### Добавление комментария — 201; автор определяется по токену
 POST {{baseUrl}}/offers/{{offerId}}/comments
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "text": "Удобное расположение, рядом с остановкой.",
-  "rating": 5,
-  "authorId": "{{authorId}}"
+  "rating": 5
 }
 
 ### Некорректный идентификатор — 400

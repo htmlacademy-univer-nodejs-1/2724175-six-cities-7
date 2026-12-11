@@ -58,6 +58,17 @@ export const configSchema: convict.Schema<AppConfig> = {
     env: 'SALT',
     sensitive: true
   },
+  JWT_SECRET: {
+    doc: 'Секрет для подписи JWT',
+    format: (value: unknown) => {
+      if (typeof value !== 'string' || Buffer.byteLength(value.trim()) < 32) {
+        throw new Error('Ожидается секрет длиной не менее 32 байт.');
+      }
+    },
+    default: null,
+    env: 'JWT_SECRET',
+    sensitive: true
+  },
   UPLOAD_DIRECTORY: {
     doc: 'Директория для загруженных файлов',
     format: (value: unknown) => {

@@ -1,4 +1,5 @@
 import express from 'express';
+import asyncHandler from 'express-async-handler';
 import { mkdir } from 'node:fs/promises';
 import { resolve as resolvePath } from 'node:path';
 import { Server } from 'node:http';
@@ -13,6 +14,8 @@ import { OfferService } from '../shared/modules/offer/offer-service.interface.js
 import { UserService } from '../shared/modules/user/user-service.interface.js';
 import { ExceptionFilter, HttpError } from '../shared/libs/rest/exception-filter.js';
 import { CommentService } from '../shared/modules/comment/comment-service.interface.js';
+import { AccessToken } from './auth/access-token.js';
+import { IdentifyUserMiddleware } from './auth/auth.middleware.js';
 import { CommentsController } from './controllers/comments.controller.js';
 import { OffersController } from './controllers/offers.controller.js';
 import { FavoritesController } from './controllers/favorites.controller.js';
@@ -80,10 +83,17 @@ export class Application {
   }
 
   private registerRoutes(uploadDirectory: string): void {
-    this.app.use('/offers', new OffersController(this.offers, this.users).router);
-    this.app.use('/offers', new CommentsController(this.comments, this.offers, this.users).router);
+    const tokens = new AccessToken(this.config.get('JWT_SECRET'));
+    const identifyUser = new IdentifyUserMiddleware(tokens, this.users);
+    this.app.use((_request, response, next) => {
+      response.vary('Authorization').set('Cache-Control', 'no-store');
+      next();
+    });
+    this.app.use(asyncHandler(identifyUser.execute.bind(identifyUser)));
+    this.app.use('/offers', new OffersController(this.offers).router);
+    this.app.use('/offers', new CommentsController(this.comments, this.offers).router);
     this.app.use('/favorites', new FavoritesController(this.offers, this.users).router);
-    this.app.use('/users', new UsersController(this.users, this.config.get('SALT'), uploadDirectory).router);
+    this.app.use('/users', new UsersController(this.users, this.config.get('SALT'), tokens, uploadDirectory).router);
     this.app.use('/images', new ImagesController().router);
     this.app.use((_request, _response, next) => {
       next(new HttpError(StatusCodes.NOT_FOUND, 'Маршрут не найден.'));

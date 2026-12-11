@@ -1,7 +1,12 @@
 openapi: 3.0.3
 info:
   title: API сервера «Шесть городов»
-  description: Список ресурсов и маршрутов REST API сервиса «Шесть городов».
+  description: |-
+    Список ресурсов и маршрутов REST API сервиса «Шесть городов».
+    Для маршрутов с необязательным Bearer-токеном отсутствие токена, его
+    недействительность или истечение срока действия означают гостевой запрос.
+    На защищённых маршрутах в этих случаях возвращается 401.
+    Серверного маршрута выхода нет: для выхода клиент удаляет токен.
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -226,13 +231,11 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /favorites:
-    parameters:
-      - $ref: '#/components/parameters/FavoriteUserId'
     get:
       tags: [favorites]
       summary: Список избранных предложений
       operationId: getFavorites
-      description: Возвращает все предложения, добавленные пользователем в избранное.
+      description: Возвращает избранные предложения текущего пользователя, определённого по токену.
       security: [{bearerAuth: []}]
       responses:
         '200':
@@ -243,22 +246,17 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/OfferPreview'
-        '400':
-          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
 
   /favorites/{offerId}:
     parameters:
       - $ref: '#/components/parameters/OfferId'
-      - $ref: '#/components/parameters/FavoriteUserId'
     post:
       tags: [favorites]
       summary: Добавление предложения в избранное
       operationId: addFavorite
-      description: Добавляет предложение в список избранных. Доступно только авторизованным клиентам.
+      description: Добавляет предложение в избранное текущего пользователя, определённого по токену.
       security: [{bearerAuth: []}]
       responses:
         '200':
@@ -278,7 +276,7 @@ paths:
       tags: [favorites]
       summary: Удаление предложения из избранного
       operationId: removeFavorite
-      description: Удаляет предложение из списка избранных. Доступно только авторизованным клиентам.
+      description: Удаляет предложение из избранного текущего пользователя, определённого по токену.
       security: [{bearerAuth: []}]
       responses:
         '200':
@@ -299,7 +297,9 @@ paths:
       tags: [users]
       summary: Регистрация пользователя
       operationId: registerUser
-      description: Создаёт нового пользователя. Доступно только анонимным клиентам.
+      description: |-
+        Создаёт нового пользователя. Доступно только гостям. Без токена, с недействительным
+        или просроченным токеном клиент считается гостем. Авторизованный клиент получает 403 до проверки тела запроса.
       security: [{}]
       requestBody:
         description: Информация для создания нового пользователя
@@ -335,7 +335,7 @@ paths:
       tags: [users]
       summary: Вход в закрытую часть приложения
       operationId: login
-      description: Проверяет email и пароль пользователя и возвращает токен.
+      description: Проверяет email и пароль пользователя и возвращает JWT со сроком действия 24 часа.
       security: [{}]
       requestBody:
         description: Логин и пароль пользователя
@@ -359,8 +359,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
 
   /users/login/me:
     get:
@@ -378,22 +376,13 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
 
-  /users/{userId}/avatar:
-    parameters:
-      - name: userId
-        in: path
-        description: Идентификатор пользователя
-        required: true
-        schema:
-          $ref: '#/components/schemas/Id'
+  /users/avatar:
     post:
       tags: [users]
       summary: Загрузка аватара пользователя
       operationId: uploadAvatar
-      description: Загружает изображение аватара в формате .jpg или .png. Доступно только авторизованному владельцу профиля.
+      description: Загружает аватар в формате .jpg или .png для текущего пользователя, определённого по токену.
       security: [{bearerAuth: []}]
       requestBody:
         description: Файл изображения аватара
@@ -425,8 +414,6 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -435,39 +422,9 @@ paths:
       tags: [images]
       summary: Загрузка изображения
       operationId: uploadImage
-      description: |-
-        Загружает изображение в формате .jpg или .png и возвращает ссылку на него.
-        Полученные ссылки передаются в полях previewImage и images при создании
-        и редактировании предложения. Доступно только авторизованным клиентам.
+      description: Для авторизованного клиента возвращает 501. Загрузка пока не реализована, тело запроса не обрабатывается.
       security: [{bearerAuth: []}]
-      requestBody:
-        description: Файл изображения
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [image]
-              properties:
-                image:
-                  type: string
-                  format: binary
-                  description: Файл изображения (.jpg или .png)
       responses:
-        '201':
-          description: Изображение загружено. Ссылка на изображение
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [url]
-                properties:
-                  url:
-                    type: string
-                    format: uri
-                    example: https://14.design.htmlacademy.pro/upload/f3a1c2d4.jpg
-        '400':
-          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '501':
@@ -482,14 +439,6 @@ components:
       description: 'Токен передаётся в заголовке Authorization: Bearer <token>'
 
   parameters:
-    FavoriteUserId:
-      name: userId
-      in: query
-      description: Идентификатор пользователя (временно, до реализации авторизации)
-      required: true
-      schema:
-        $ref: '#/components/schemas/Id'
-
     OfferId:
       name: offerId
       in: path
@@ -649,9 +598,11 @@ components:
     AuthToken:
       type: object
       required: [token]
+      additionalProperties: false
       properties:
         token:
           type: string
+          description: JWT со сроком действия 24 часа
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
     OfferPreview:
@@ -673,7 +624,7 @@ components:
           $ref: '#/components/schemas/HousingType'
         isFavorite:
           type: boolean
-          description: Признак принадлежности предложения к избранным текущего пользователя
+          description: Признак принадлежности предложения к избранным текущего пользователя. Для гостя всегда false.
           example: false
         postDate:
           type: string
@@ -748,12 +699,10 @@ components:
 
     CreateOffer:
       type: object
-      description: Данные для создания предложения. Дата публикации, рейтинг и количество комментариев вычисляются сервером.
-      required: [title, description, city, previewImage, images, isPremium, housingType, roomsCount, guestsCount, price, amenities, location, authorId]
+      description: Данные для создания предложения. Автор определяется по токену. Дата публикации, рейтинг и количество комментариев задаются сервером.
+      required: [title, description, city, previewImage, images, isPremium, housingType, roomsCount, guestsCount, price, amenities, location]
       additionalProperties: false
       properties:
-        authorId:
-          $ref: '#/components/schemas/Id'
         title:
           type: string
           minLength: 10
@@ -884,12 +833,10 @@ components:
 
     CreateComment:
       type: object
-      description: Данные для создания комментария. Дата публикации задаётся сервером.
-      required: [text, rating, authorId]
+      description: Данные для создания комментария. Автор определяется по токену, дата публикации задаётся сервером.
+      required: [text, rating]
       additionalProperties: false
       properties:
-        authorId:
-          $ref: '#/components/schemas/Id'
         text:
           type: string
           minLength: 5

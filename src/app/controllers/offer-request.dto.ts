@@ -1,7 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize, ArrayUnique, ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsEnum, IsIn, IsInt,
-  IsMongoId, IsNumber, IsObject, IsUrl, Length, Matches, Max, Min, ValidateIf, ValidateNested
+  IsNumber, IsObject, IsUrl, Length, Matches, Max, Min, ValidateIf, ValidateNested
 } from 'class-validator';
 import { OFFER_LIMITS } from '../../shared/constants/offer-limits.js';
 import { Amenity, CITY_LOCATIONS, CityName, HousingType } from '../../shared/types/index.js';
@@ -23,7 +23,7 @@ class LocationDto {
   public longitude!: number;
 }
 
-export class UpdateOfferBody {
+export class OfferBody {
   @Length(OFFER_LIMITS.title.min, OFFER_LIMITS.title.max)
   public title!: string;
 
@@ -75,11 +75,6 @@ export class UpdateOfferBody {
   @ValidateNested()
   @Type(() => LocationDto)
   public location!: LocationDto;
-}
-
-export class CreateOfferBody extends UpdateOfferBody {
-  @IsMongoId()
-  public authorId!: string;
 }
 
 export class OfferListQuery {
