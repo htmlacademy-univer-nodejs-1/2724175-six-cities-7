@@ -104,7 +104,7 @@ npm run mock-server
 ## Запуск проекта
 
 Настройки приложения задаются в `.env` в корне проекта по образцу `.env.example`.
-`PORT`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `SALT` и `UPLOAD_DIRECTORY` обязательны; переменные окружения
+`PORT`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `SALT`, `JWT_SECRET` и `UPLOAD_DIRECTORY` обязательны; переменные окружения
 процесса имеют приоритет над `.env`.
 
 - `PORT=3000` — целый номер порта от 1 до 65535.
@@ -114,6 +114,7 @@ npm run mock-server
 - `DB_PASSWORD=test` — пароль базы данных.
 - `DB_NAME=six-cities` — имя базы данных.
 - `SALT=example-only-change-before-use` — соль для хеширования, непустая строка.
+- `JWT_SECRET` — секрет для подписи JWT (от 32 байт); сгенерируйте командой `openssl rand -hex 32`.
 - `UPLOAD_DIRECTORY=./upload` — отдельная директория для загруженных файлов, доступных по `/upload`.
 
 ```bash
@@ -143,6 +144,10 @@ npm run cli -- --import generated/offers.tsv 'mongodb://admin:test@127.0.0.1:270
 
 Команда `--import` читает TSV-файл и сохраняет предложения в MongoDB по указанному URI.
 Автор создаётся при первом появлении email и переиспользуется при повторном импорте.
+
+### Ручная проверка авторизации
+
+Получите токен через `POST /users/login` и подставьте его в `@token` в файлах `.http`.
 
 ## База данных MongoDB
 

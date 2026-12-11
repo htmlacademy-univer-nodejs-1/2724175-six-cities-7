@@ -10,8 +10,9 @@ import { createContainer } from '../dist/shared/di/container.js';
 import { Component } from '../dist/shared/di/component.js';
 
 const main = fileURLToPath(new URL('../dist/main.js', import.meta.url));
-const valid = { PORT: '3123', DB_HOST: '127.0.0.1', DB_USER: 'admin', DB_PASSWORD: 'test', SALT: 'test-only-salt', UPLOAD_DIRECTORY: './upload' };
-const required = ['PORT', 'DB_HOST', 'DB_USER', 'DB_PASSWORD', 'SALT', 'UPLOAD_DIRECTORY'];
+const JWT_SECRET = 'test-only-generated-signing-secret';
+const valid = { PORT: '3123', DB_HOST: '127.0.0.1', DB_USER: 'admin', DB_PASSWORD: 'test', SALT: 'test-only-salt', JWT_SECRET, UPLOAD_DIRECTORY: './upload' };
+const required = ['PORT', 'DB_HOST', 'DB_USER', 'DB_PASSWORD', 'SALT', 'JWT_SECRET', 'UPLOAD_DIRECTORY'];
 
 async function withDirectory(callback) {
   const directory = await mkdtemp(join(tmpdir(), 'six-cities-config-'));
@@ -24,7 +25,7 @@ async function withDirectory(callback) {
 
 function run(cwd, variables = {}, entry = [main]) {
   const env = { ...process.env };
-  for (const key of ['PORT', 'DB_HOST', 'DB_USER', 'DB_PASSWORD', 'SALT', 'UPLOAD_DIRECTORY']) {
+  for (const key of required) {
     delete env[key];
   }
   return spawnSync(process.execPath, entry, {
@@ -38,20 +39,20 @@ function logs(result) {
 
 const startWithStubDatabase = [fileURLToPath(new URL('./fixtures/start-with-stub-database.mjs', import.meta.url))];
 
-test('приложение слушает настроенный порт и не пишет соль в логи', async () => {
+test('приложение слушает настроенный порт и не пишет соль и секрет JWT в логи', async () => {
   await withDirectory(async (directory) => {
     const result = run(directory, valid, startWithStubDatabase);
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(logs(result).map(({ msg, port }) => ({ msg, port })), [
       { msg: 'Приложение инициализировано.', port: 3123 }
     ]);
-    assert.doesNotMatch(result.stdout + result.stderr, /test-only-salt/);
+    assert.doesNotMatch(result.stdout + result.stderr, /test-only-salt|test-only-generated-signing-secret/);
   });
 });
 
 test('dotenv загружает .env, переменные процесса имеют приоритет', async () => {
   await withDirectory(async (directory) => {
-    await writeFile(join(directory, '.env'), 'PORT=4000\nDB_HOST=::1\nDB_USER=admin\nDB_PASSWORD=test\nSALT=env-test-salt\nUPLOAD_DIRECTORY=./upload\n');
+    await writeFile(join(directory, '.env'), `PORT=4000\nDB_HOST=::1\nDB_USER=admin\nDB_PASSWORD=test\nSALT=env-test-salt\nJWT_SECRET=${JWT_SECRET}\nUPLOAD_DIRECTORY=./upload\n`);
     const fromFile = run(directory, {}, startWithStubDatabase);
     assert.equal(fromFile.status, 0, fromFile.stderr);
     assert.equal(logs(fromFile)[0].port, 4000);
@@ -77,6 +78,7 @@ test('каждая настройка обязательна, неверные �
       cases.push({ ...valid, DB_HOST: host });
     }
     cases.push({ ...valid, SALT: '   ' });
+    cases.push({ ...valid, JWT_SECRET: 'too-short' });
     cases.push({ ...valid, UPLOAD_DIRECTORY: '   ' });
     for (const variables of cases) {
       const result = run(directory, variables);

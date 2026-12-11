@@ -1,12 +1,15 @@
 @baseUrl = http://localhost:3000
 @offerId = 6329c3d6a04ab1061c6425ea
-@userId = 6329c3d6a04ab1061c6425eb
+@token = замените-на-токен
 
-### Список избранного — подставьте существующий userId
-GET {{baseUrl}}/favorites?userId={{userId}}
+### Список избранного текущего пользователя — 200
+GET {{baseUrl}}/favorites
+Authorization: Bearer {{token}}
 
 ### Добавление в избранное — подставьте существующий offerId
-POST {{baseUrl}}/favorites/{{offerId}}?userId={{userId}}
+POST {{baseUrl}}/favorites/{{offerId}}
+Authorization: Bearer {{token}}
 
 ### Удаление из избранного
-DELETE {{baseUrl}}/favorites/{{offerId}}?userId={{userId}}
+DELETE {{baseUrl}}/favorites/{{offerId}}
+Authorization: Bearer {{token}}
