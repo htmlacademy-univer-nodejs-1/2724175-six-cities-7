@@ -62,7 +62,7 @@ export const configSchema: convict.Schema<AppConfig> = {
     doc: 'Секрет для подписи JWT',
     format: (value: unknown) => {
       if (typeof value !== 'string' || Buffer.byteLength(value.trim()) < 32) {
-        throw new Error('Ожидается секрет длиной не менее 32 байт.');
+        throw new Error('Некорректное значение JWT_SECRET.');
       }
     },
     default: null,

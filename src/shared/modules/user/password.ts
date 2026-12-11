@@ -10,7 +10,6 @@ export async function hashPassword(password: string, salt: string): Promise<stri
 }
 
 export async function verifyPassword(password: string, salt: string, hash?: string): Promise<boolean> {
-  // Вычисляем ключ даже для отсутствующего пользователя.
   const actual = Buffer.from(await hashPassword(password, salt), 'hex');
   const expected = Buffer.from(hash ?? '', 'hex');
   return expected.length === actual.length && timingSafeEqual(actual, expected);
