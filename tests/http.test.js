@@ -82,6 +82,7 @@ test('Express возвращает краткие и полные предлож
   assert.equal(response.status, 200);
   const [preview] = await response.json();
   assert.equal(preview.city, 'Paris');
+  assert.deepEqual(preview.location, location);
   assert.equal(preview.isFavorite, false);
   assert.equal('description' in preview, false);
   assert.equal('ratingSum' in preview, false);

@@ -150,6 +150,18 @@ npm run cli -- --import generated/offers.tsv 'mongodb://admin:test@127.0.0.1:270
 Получите токен через `POST /users/login` и подставьте его в `@token` в файлах `.http`.
 Пример `POST /images` — в `src/app/controllers/images.http`.
 
+### Фронтенд
+
+Запустите бэкенд с `PORT=3000`, затем в другом терминале:
+
+```bash
+cd frontend
+npm ci --ignore-scripts
+DISABLE_ESLINT_PLUGIN=true PORT=3001 npm start
+```
+
+Откройте `http://localhost:3001`. `REACT_APP_API_URL=http://localhost:3000` — адрес REST API; задайте перед запуском фронтенда, если адрес отличается. На главной сначала выбран Paris. Для создания объявления укажите превью, шесть ссылок на фотографии и хотя бы одно удобство.
+
 ## База данных MongoDB
 
 Для запуска MongoDB и веб-интерфейса mongo-express используется Docker Compose.

@@ -12,6 +12,11 @@ class UserResponse {
   @Expose() public type!: string;
 }
 
+class LocationResponse {
+  @Expose() public latitude!: number;
+  @Expose() public longitude!: number;
+}
+
 class OfferPreviewResponse {
   @Expose() public id!: string;
   @Expose() public title!: string;
@@ -24,11 +29,7 @@ class OfferPreviewResponse {
   @Expose() public isPremium!: boolean;
   @Expose() public rating!: number;
   @Expose() public commentCount!: number;
-}
-
-class LocationResponse {
-  @Expose() public latitude!: number;
-  @Expose() public longitude!: number;
+  @Expose() @Type(() => LocationResponse) public location!: LocationResponse;
 }
 
 class OfferResponse extends OfferPreviewResponse {
@@ -38,7 +39,6 @@ class OfferResponse extends OfferPreviewResponse {
   @Expose() public guestsCount!: number;
   @Expose() public amenities!: string[];
   @Expose() @Type(() => UserResponse) public author!: UserResponse;
-  @Expose() @Type(() => LocationResponse) public location!: LocationResponse;
 }
 
 const options = { excludeExtraneousValues: true };
