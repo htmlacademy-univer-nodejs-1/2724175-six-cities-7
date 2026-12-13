@@ -1,6 +1,6 @@
 import { Amenity, CITY_LOCATIONS, CityName, HousingType, Offer, UserType } from '../../types/index.js';
 import { OFFER_LIMITS, USER_LIMITS } from '../../constants/offer-limits.js';
-import { avatar, choice, email, isoDate, photos, text } from '../../helpers/validation.js';
+import { avatar, choice, email, isoDate, offerImage, photos, text } from '../../helpers/validation.js';
 
 function numeric(value: string, field: string, min: number, max: number, integer = true): number {
   const result = Number(value);
@@ -35,7 +35,7 @@ export function parseOffer(line: string): Offer {
     description: text(description, 'Описание', OFFER_LIMITS.description.min, OFFER_LIMITS.description.max),
     postDate: isoDate(postDate),
     city: { name: city, location: { ...CITY_LOCATIONS[city] } },
-    previewImage: text(previewImage, 'Превью', 1, Infinity),
+    previewImage: offerImage(previewImage, 'Превью'),
     images: photos(images.split(';').map((image) => image.trim())),
     isPremium: boolean(isPremium, 'Премиум'),
     isFavorite: boolean(isFavorite, 'Избранное'),

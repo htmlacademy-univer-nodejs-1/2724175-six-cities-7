@@ -1,7 +1,19 @@
 @baseUrl = http://localhost:3000
 @token = замените-на-токен
 
-### Загрузка изображения с действительным токеном — 501; тело пока не обрабатывается
+### Загрузка изображения с действительным токеном — 201
+POST {{baseUrl}}/images
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=upload-boundary
+
+--upload-boundary
+Content-Disposition: form-data; name="image"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+< ../../../markup/img/avatar-max.jpg
+--upload-boundary--
+
+### Загрузка без файла — 400
 POST {{baseUrl}}/images
 Authorization: Bearer {{token}}
 

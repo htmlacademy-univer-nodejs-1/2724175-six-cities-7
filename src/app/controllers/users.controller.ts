@@ -13,11 +13,13 @@ import { userResponse } from './responses.js';
 import { LoginBody, RegisterBody } from './user-request.dto.js';
 
 export class UsersController extends Controller {
-  private readonly uploadStorage: UploadStorage;
-
-  constructor(private readonly users: UserService, private readonly salt: string, private readonly tokens: AccessToken, uploadDirectory: string) {
+  constructor(
+    private readonly users: UserService,
+    private readonly salt: string,
+    private readonly tokens: AccessToken,
+    private readonly uploadStorage: UploadStorage
+  ) {
     super();
-    this.uploadStorage = new UploadStorage(uploadDirectory);
     this.addRoute({ method: 'post', path: '/register', handler: this.create, middleware: [new RequireGuestMiddleware(), new ValidateDtoMiddleware(RegisterBody)] });
     this.addRoute({ method: 'post', path: '/login', handler: this.login, middleware: [new ValidateDtoMiddleware(LoginBody)] });
     const requireUser = new RequireUserMiddleware();

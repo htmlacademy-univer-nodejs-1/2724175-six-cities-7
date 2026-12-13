@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express from 'express';
 import asyncHandler from 'express-async-handler';
 import { mkdir } from 'node:fs/promises';
@@ -13,6 +14,7 @@ import { Logger } from '../shared/libs/logger/logger.interface.js';
 import { OfferService } from '../shared/modules/offer/offer-service.interface.js';
 import { UserService } from '../shared/modules/user/user-service.interface.js';
 import { ExceptionFilter, HttpError } from '../shared/libs/rest/exception-filter.js';
+import { UploadStorage } from '../shared/libs/rest/upload-storage.js';
 import { CommentService } from '../shared/modules/comment/comment-service.interface.js';
 import { AccessToken } from './auth/access-token.js';
 import { IdentifyUserMiddleware } from './auth/auth.middleware.js';
@@ -69,6 +71,7 @@ export class Application {
 
   private registerMiddleware(uploadDirectory: string): void {
     this.app.disable('x-powered-by');
+    this.app.use(cors());
     this.app.use(express.json());
     this.app.use('/upload', express.static(uploadDirectory, {
       index: false, redirect: false, setHeaders: (response) => response.setHeader('X-Content-Type-Options', 'nosniff')
@@ -93,8 +96,9 @@ export class Application {
     this.app.use('/offers', new OffersController(this.offers).router);
     this.app.use('/offers', new CommentsController(this.comments, this.offers).router);
     this.app.use('/favorites', new FavoritesController(this.offers, this.users).router);
-    this.app.use('/users', new UsersController(this.users, this.config.get('SALT'), tokens, uploadDirectory).router);
-    this.app.use('/images', new ImagesController().router);
+    const uploadStorage = new UploadStorage(uploadDirectory);
+    this.app.use('/users', new UsersController(this.users, this.config.get('SALT'), tokens, uploadStorage).router);
+    this.app.use('/images', new ImagesController(uploadStorage).router);
     this.app.use((_request, _response, next) => {
       next(new HttpError(StatusCodes.NOT_FOUND, 'Маршрут не найден.'));
     });

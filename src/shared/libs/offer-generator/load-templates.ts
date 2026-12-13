@@ -2,7 +2,7 @@ import axios from 'axios';
 import { MockServerData, OfferTemplate } from '../../types/mock-server-data.type.js';
 import { CITY_LOCATIONS, CityName, UserType } from '../../types/index.js';
 import { OFFER_LIMITS, USER_LIMITS } from '../../constants/offer-limits.js';
-import { avatar, choice, email, photos, text } from '../../helpers/validation.js';
+import { avatar, choice, email, offerImage, photos, text } from '../../helpers/validation.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -36,7 +36,7 @@ export function parseTemplate(value: unknown): OfferTemplate {
     title: templateText(value.title, 'Наименование', OFFER_LIMITS.title.min, OFFER_LIMITS.title.max),
     description: templateText(value.description, 'Описание', OFFER_LIMITS.description.min, OFFER_LIMITS.description.max),
     city: choice(value.city, Object.keys(CITY_LOCATIONS) as CityName[], 'Город'),
-    previewImage: templateText(value.previewImage, 'Превью'),
+    previewImage: offerImage(templateText(value.previewImage, 'Превью'), 'Превью'),
     images: photos(images),
     author: {
       name: templateText(value.author.name, 'Имя автора', USER_LIMITS.name.min, USER_LIMITS.name.max),

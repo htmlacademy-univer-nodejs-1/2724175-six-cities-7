@@ -117,6 +117,15 @@ test('фильтр разделяет некорректный запрос, о�
   assert.equal(logs[0][1].message, 'Внутренняя деталь');
 });
 
+test('JSON с неподдерживаемой кодировкой возвращает 415, слишком большой — 413', async (t) => {
+  const { request, logs } = await start(t);
+  const options = json('{}');
+  options.headers['content-type'] = 'application/json; charset=windows-1251';
+  assert.equal((await request('/users/login', options)).status, 415);
+  assert.equal((await request('/users/login', json(JSON.stringify({ value: 'x'.repeat(110 * 1024) })))).status, 413);
+  assert.deepEqual(logs, []);
+});
+
 test('ошибка декодирования параметра Express возвращает 400 до вызова сервиса', async (t) => {
   const { request, logs } = await start(t, { offers: {
     findById: () => assert.fail('Некорректный параметр передан в сервис')
@@ -153,7 +162,7 @@ test('вход отклоняет невалидное тело, неверны�
 });
 
 test('закрытые маршруты требуют токен', async (t) => {
-  const { request, authorized } = await start(t);
+  const { request } = await start(t);
   for (const [path, method] of [
     ['/users/login/me', 'GET'], ['/users/avatar', 'POST'], ['/images', 'POST'],
     ['/offers', 'POST'], [`/offers/${id}`, 'PATCH'], [`/offers/${id}`, 'DELETE'],
@@ -164,7 +173,29 @@ test('закрытые маршруты требуют токен', async (t) =>
     assert.equal(response.status, 401, `${method} ${path}`);
     assert.equal(response.headers.get('www-authenticate'), 'Bearer');
   }
-  assert.equal((await authorized('/images', { method: 'POST' })).status, 501);
+});
+
+test('CORS обрабатывает preflight закрытых маршрутов до проверки токена', async (t) => {
+  const { request } = await start(t);
+  for (const [path, method] of [['/images', 'POST'], [`/offers/${id}`, 'PATCH']]) {
+    const response = await request(path, { method: 'OPTIONS', headers: {
+      origin: 'http://localhost:5173', 'access-control-request-method': method,
+      'access-control-request-headers': 'authorization, content-type'
+    } });
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('access-control-allow-origin'), '*');
+    assert.ok(response.headers.get('access-control-allow-methods').split(',').includes(method));
+    assert.equal(response.headers.get('access-control-allow-headers'), 'authorization, content-type');
+  }
+});
+
+test('CORS действует на обычные ответы, ошибки и статику', async (t) => {
+  const { request } = await start(t);
+  for (const [path, status] of [['/offers', 200], ['/favorites', 401], ['/missing', 404], ['/static/default-avatar.jpg', 200]]) {
+    const response = await request(path, { headers: { origin: 'http://localhost:5173' } });
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  }
 });
 
 test('недействительный токен не открывает профиль', async (t) => {
@@ -313,6 +344,23 @@ test('валидация DTO не передаёт невалидное тело
 });
 
 
+test('обязательные текстовые поля из одних пробелов не принимаются', async (t) => {
+  const { request, authorized } = await start(t);
+  assert.equal((await request('/users/register', json(JSON.stringify({ name: ' ', email: user.email, password, type: user.type })))).status, 400);
+  assert.equal((await authorized('/offers', json(JSON.stringify({ ...offerBody, title: ' '.repeat(10) })))).status, 400);
+  assert.equal((await authorized(`/offers/${id}`, { ...json(JSON.stringify({ description: ' '.repeat(20) })), method: 'PATCH' })).status, 400);
+  assert.equal((await authorized(`/offers/${id}/comments`, json(JSON.stringify({ ...commentBody, text: ' '.repeat(5) })))).status, 400);
+});
+
+test('автор с локальным именем файла из TSV получает доступный аватар по умолчанию', async (t) => {
+  const { request } = await start(t, { offers: { findById: async () => ({ ...offer, author: { ...user, avatar: 'music.jpg' } }) } });
+  const response = await request(`/offers/${id}`);
+  assert.equal(response.status, 200);
+  const { author } = await response.json();
+  assert.equal(author.avatarPath, '/static/default-avatar.jpg');
+  assert.equal((await request(author.avatarPath)).status, 200);
+});
+
 test('вложенные объекты проверяются до преобразования DTO и не доходят до сервисов', async (t) => {
   const unexpected = () => assert.fail('Невалидный запрос передан в сервис');
   const { authorized, logs } = await start(t, { offers: { create: unexpected, updateById: unexpected },
@@ -370,6 +418,49 @@ function multipart(bytes, type = 'image/png', field = 'avatar') {
 }
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2hYAAAAASUVORK5CYII=', 'base64');
+
+test('загруженное изображение возвращается по публичному пути', async (t) => {
+  const { request, authorized } = await start(t);
+  const response = await authorized('/images', multipart(png, 'image/png', 'image'));
+  assert.equal(response.status, 201);
+  const { url } = await response.json();
+  assert.match(url, /^\/upload\/[\w-]{21}\.png$/);
+  const image = await request(url, { headers: { origin: 'http://localhost:5173' } });
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('content-type'), 'image/png');
+  assert.equal(image.headers.get('access-control-allow-origin'), '*');
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
+});
+
+test('без авторизации или с невалидным файлом загрузка не пишет на диск', async (t) => {
+  const { request, authorized, uploadDirectory } = await start(t);
+  const valid = () => multipart(png, 'image/png', 'image');
+  assert.equal((await request('/images', valid())).status, 401);
+  assert.equal((await authorized('/images', valid(), 'invalid')).status, 401);
+  for (const options of [{ method: 'POST' }, multipart(png), multipart(Buffer.from('не PNG'), 'image/png', 'image')]) {
+    assert.equal((await authorized('/images', options)).status, 400);
+  }
+  assert.deepEqual(await readdir(uploadDirectory), []);
+});
+
+test('путь из загрузки можно передать в превью и фотографии при создании и обновлении предложения', async (t) => {
+  let input;
+  const { authorized } = await start(t, { offers: {
+    create: async (dto) => { input = dto; return offer; },
+    updateById: async (_id, dto) => { input = dto; return offer; }
+  } });
+  const upload = await authorized('/images', multipart(png, 'image/png', 'image'));
+  assert.equal(upload.status, 201);
+  const { url } = await upload.json();
+  const images = [url, ...offerBody.images.slice(1)];
+  const photoFields = { previewImage: url, images };
+  assert.equal((await authorized('/offers', json(JSON.stringify({ ...offerBody, ...photoFields })))).status, 201);
+  assert.equal(input.previewImage, url);
+  assert.deepEqual(input.images, images);
+  assert.equal((await authorized(`/offers/${id}`, { ...json(JSON.stringify(photoFields)), method: 'PATCH' })).status, 200);
+  assert.equal(input.previewImage, url);
+  assert.deepEqual(input.images, images);
+});
 
 test('аватар сохраняется с новым именем, обновляет пользователя и отдаётся как статика', async (t) => {
   let avatar;

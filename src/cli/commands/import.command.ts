@@ -43,7 +43,7 @@ export class ImportCommand implements Command {
         if (!author) {
           author = await this.users.create(offer.author, salt);
         }
-        await this.offers.create({ ...offer, author: new Types.ObjectId(author._id) });
+        await this.offers.create({ ...offer, author: new Types.ObjectId(author._id) }, offer.rating);
         count++;
       }
       console.info(chalk.green(`Импортировано предложений: ${count}.`));

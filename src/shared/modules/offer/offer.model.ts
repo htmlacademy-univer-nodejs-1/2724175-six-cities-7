@@ -1,4 +1,5 @@
 import { defaultClasses, DocumentType, modelOptions, prop, Ref } from '@typegoose/typegoose';
+import { OFFER_LIMITS } from '../../constants/offer-limits.js';
 import { Amenity, CITY_LOCATIONS, CityName, HousingType } from '../../types/index.js';
 import { UserEntity } from '../user/user.model.js';
 
@@ -45,7 +46,7 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   @prop({ required: true })
   public isPremium!: boolean;
 
-  @prop({ required: true, default: 0 })
+  @prop({ required: true, default: 0, min: 0, max: OFFER_LIMITS.rating.max })
   public rating!: number;
 
   @prop({ required: true, default: 0 })

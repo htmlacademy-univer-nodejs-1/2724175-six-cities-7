@@ -75,6 +75,16 @@ describe('сервисы MongoDB', { skip: !uri }, () => {
     assert.equal((await offers.findById(offer.id)).author.password, undefined);
   });
 
+  it('показывает рейтинг из TSV до первой реальной оценки', async () => {
+    const offer = await offers.create(offerInput(user._id), 4.2);
+    assert.equal(offer.rating, 4.2);
+    assert.equal(offer.commentCount, 0);
+    await createComments(offer, [2]);
+    const updated = await offers.findById(offer.id);
+    assert.equal(updated.rating, 2);
+    assert.equal(updated.commentCount, 1);
+  });
+
   it('обновляет только разрешённые поля предложения', async () => {
     const offer = await offers.create(offerInput(user._id));
     await offers.updateById(offer.id, { price: 250, author: other._id, commentCount: 99 });

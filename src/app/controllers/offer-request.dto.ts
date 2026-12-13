@@ -1,13 +1,17 @@
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize, ArrayUnique, ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsEnum, IsIn, IsInt,
-  IsNumber, IsObject, IsUrl, Length, Matches, Max, Min, ValidateIf, ValidateNested
+  IsNumber, IsObject, Length, Matches, Max, Min, ValidateBy, ValidateIf, ValidateNested, ValidationOptions
 } from 'class-validator';
 import { OFFER_LIMITS } from '../../shared/constants/offer-limits.js';
+import { isOfferImage } from '../../shared/helpers/image-reference.js';
 import { Amenity, CITY_LOCATIONS, CityName, HousingType } from '../../shared/types/index.js';
 
 const cities = Object.keys(CITY_LOCATIONS);
-const urlOptions = { protocols: ['http', 'https'], 'require_protocol': true, 'require_tld': false };
+
+function IsOfferImage(options?: ValidationOptions): PropertyDecorator {
+  return ValidateBy({ name: 'isOfferImage', validator: { validate: isOfferImage } }, options);
+}
 
 class LocationDto {
   @IsDefined()
@@ -25,23 +29,23 @@ class LocationDto {
 
 export class OfferBody {
   @Length(OFFER_LIMITS.title.min, OFFER_LIMITS.title.max)
+  @Matches(/\S/)
   public title!: string;
 
   @Length(OFFER_LIMITS.description.min, OFFER_LIMITS.description.max)
+  @Matches(/\S/)
   public description!: string;
 
   @IsIn(cities)
   public city!: CityName;
 
-  @IsUrl(urlOptions)
-  @Matches(/^https?:\/\//i)
+  @IsOfferImage()
   public previewImage!: string;
 
   @IsArray()
   @ArrayMinSize(OFFER_LIMITS.imagesCount)
   @ArrayMaxSize(OFFER_LIMITS.imagesCount)
-  @IsUrl(urlOptions, { each: true })
-  @Matches(/^https?:\/\//i, { each: true })
+  @IsOfferImage({ each: true })
   public images!: string[];
 
   @IsBoolean()

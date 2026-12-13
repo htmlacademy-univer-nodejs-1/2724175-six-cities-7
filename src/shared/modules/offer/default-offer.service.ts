@@ -19,13 +19,13 @@ export class DefaultOfferService implements OfferService {
     @inject(Component.UserModel) private readonly userModel: Model<UserEntity>
   ) {}
 
-  public async create(offer: CreateOfferDto): Promise<OfferDocument> {
+  public async create(offer: CreateOfferDto, importedRating = 0): Promise<OfferDocument> {
     const { title, description, postDate, city, previewImage, images, isPremium,
       housingType, roomsCount, guestsCount, price, amenities, location, author } = offer;
     const document = await this.offerModel.create({
       title, description, postDate, city, previewImage, images, isPremium,
       housingType, roomsCount, guestsCount, price, amenities, location, author,
-      rating: 0, ratingSum: 0, commentCount: 0
+      rating: importedRating, ratingSum: 0, commentCount: 0
     }) as unknown as OfferDocument;
     this.logger.info('Предложение создано.');
     return document;

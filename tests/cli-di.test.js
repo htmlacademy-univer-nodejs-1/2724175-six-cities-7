@@ -34,7 +34,7 @@ test('команда импорта получает зависимости ба
     findByEmail: async (email) => (email === 'music@example.com' ? { _id: '507f1f77bcf86cd799439011' } : null)
   });
   container.rebind(Component.OfferService).toConstantValue({
-    create: async (offer) => { requested.push(offer.title); return offer; },
+    create: async (offer, rating) => { requested.push([offer.title, rating]); return offer; },
     findById: async () => null
   });
   await container.get(CLIApplication).processCommand([
@@ -42,8 +42,8 @@ test('команда импорта получает зависимости ба
   ]);
   assert.deepEqual(requested, [
     'connect:mongodb://127.0.0.1:27017/test',
-    'Музыкальный лофт в Дюссельдорфе',
-    'Уютная квартира в стиле хюгге',
+    ['Музыкальный лофт в Дюссельдорфе', 4.2],
+    ['Уютная квартира в стиле хюгге', 4.9],
     'disconnect'
   ]);
 });
