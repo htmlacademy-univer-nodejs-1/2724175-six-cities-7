@@ -144,15 +144,11 @@ npm run cli -- --import generated/offers.tsv 'mongodb://admin:test@127.0.0.1:270
 
 Команда `--import` читает TSV-файл и сохраняет предложения в MongoDB по указанному URI.
 Автор создаётся при первом появлении email и переиспользуется при повторном импорте.
-Рейтинг из TSV показывается до первого комментария, затем рейтинг рассчитывается по комментариям.
 
 ### Ручная проверка авторизации
 
 Получите токен через `POST /users/login` и подставьте его в `@token` в файлах `.http`.
-CORS разрешает запросы с любого origin без cookies; закрытые маршруты по-прежнему требуют `Authorization: Bearer <token>`.
-В `src/app/controllers/images.http` есть примеры загрузки изображения. `POST /images`
-принимает один файл JPG или PNG (до 5 МБ) в поле `image`. Путь `url` из ответа
-доступен для чтения без токена и подходит для `previewImage` и `images` предложения.
+Пример `POST /images` — в `src/app/controllers/images.http`.
 
 ## База данных MongoDB
 

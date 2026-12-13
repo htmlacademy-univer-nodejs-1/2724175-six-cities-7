@@ -418,7 +418,7 @@ paths:
       tags: [images]
       summary: Загрузка изображения
       operationId: uploadImage
-      description: Загружает один файл JPG или PNG размером до 5 МБ. Путь из ответа можно передать как ссылку на изображение предложения.
+      description: Один файл JPG или PNG до 5 МБ. Возвращает путь для `previewImage` и `images`.
       security: [{bearerAuth: []}]
       requestBody:
         required: true
