@@ -628,7 +628,7 @@ components:
     OfferPreview:
       type: object
       description: Краткая информация о предложении для списков
-      required: [id, title, price, housingType, isFavorite, postDate, city, previewImage, isPremium, rating, commentCount]
+      required: [id, title, price, housingType, isFavorite, postDate, city, previewImage, isPremium, rating, commentCount, location]
       properties:
         id:
           $ref: '#/components/schemas/Id'
@@ -669,13 +669,15 @@ components:
         commentCount:
           type: integer
           example: 3
+        location:
+          $ref: '#/components/schemas/Location'
 
     Offer:
       description: Полная информация о предложении
       allOf:
         - $ref: '#/components/schemas/OfferPreview'
         - type: object
-          required: [description, images, roomsCount, guestsCount, amenities, author, location]
+          required: [description, images, roomsCount, guestsCount, amenities, author]
           properties:
             description:
               type: string
@@ -711,8 +713,6 @@ components:
                 $ref: '#/components/schemas/Amenity'
             author:
               $ref: '#/components/schemas/User'
-            location:
-              $ref: '#/components/schemas/Location'
 
     CreateOffer:
       type: object

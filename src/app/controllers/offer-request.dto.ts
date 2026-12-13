@@ -65,12 +65,12 @@ export class OfferBody {
   public guestsCount!: number;
 
   @IsInt()
-  @Min(OFFER_LIMITS.price.min)
-  @Max(OFFER_LIMITS.price.max)
+  @Min(OFFER_LIMITS.price.min, { context: { publicMessage: `Минимальная цена — ${OFFER_LIMITS.price.min}.` } })
+  @Max(OFFER_LIMITS.price.max, { context: { publicMessage: `Максимальная цена — ${OFFER_LIMITS.price.max}.` } })
   public price!: number;
 
   @IsArray()
-  @ArrayMinSize(1)
+  @ArrayMinSize(1, { context: { publicMessage: 'Выберите хотя бы одно удобство.' } })
   @ArrayUnique()
   @IsEnum(Amenity, { each: true })
   public amenities!: Amenity[];

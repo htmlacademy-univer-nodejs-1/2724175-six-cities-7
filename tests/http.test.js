@@ -82,6 +82,7 @@ test('Express возвращает краткие и полные предлож
   assert.equal(response.status, 200);
   const [preview] = await response.json();
   assert.equal(preview.city, 'Paris');
+  assert.deepEqual(preview.location, location);
   assert.equal(preview.isFavorite, false);
   assert.equal('description' in preview, false);
   assert.equal('ratingSum' in preview, false);
@@ -319,6 +320,30 @@ test('валидация отклоняет некорректные ObjectId и
   for (const [path, method] of paths) {
     assert.equal((await authorized(path, { method })).status, 400, `${method ?? 'GET'} ${path}`);
   }
+});
+
+test('валидация возвращает причины по полям, включая вложенные поля', async (t) => {
+  const { authorized } = await start(t);
+  const response = await authorized('/offers', json(JSON.stringify({
+    ...offerBody, price: 0, amenities: [], location: { ...location, latitude: 91 }
+  })));
+  assert.equal(response.status, 400);
+  const { error, details } = await response.json();
+  assert.equal(error, 'Данные запроса не прошли проверку.');
+  const messages = Object.fromEntries(details.map(({ property, messages }) => [property, messages]));
+  assert.deepEqual(messages.price, ['Минимальная цена — 100.']);
+  assert.deepEqual(messages.amenities, ['Выберите хотя бы одно удобство.']);
+  assert.deepEqual(messages['location.latitude'], ['Значение больше допустимого.']);
+});
+
+test('ошибки валидации не возвращают пароль и неизвестные имена полей', async (t) => {
+  const { request } = await start(t);
+  const password = 'private-input-should-not-return';
+  const response = await request('/users/login', json(JSON.stringify({ email: user.email, password, [password]: true })));
+  assert.equal(response.status, 400);
+  const body = await response.text();
+  assert.equal(body.includes(password), false);
+  assert.ok(JSON.parse(body).details.some(({ property }) => property === 'password'));
 });
 
 test('валидация DTO не передаёт невалидное тело в сервисы', async (t) => {
