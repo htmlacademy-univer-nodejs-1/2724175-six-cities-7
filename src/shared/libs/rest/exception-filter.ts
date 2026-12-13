@@ -3,6 +3,14 @@ import { StatusCodes } from 'http-status-codes';
 import { OfferNotFoundError } from '../../modules/offer/offer-not-found.error.js';
 import { Logger } from '../logger/logger.interface.js';
 
+type FieldError = { property: string; messages: string[] };
+
+export class DtoValidationError extends Error {
+  constructor(public readonly details: FieldError[]) {
+    super('Данные запроса не прошли проверку.');
+  }
+}
+
 export class HttpError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message);
@@ -15,7 +23,10 @@ export class ExceptionFilter {
   public readonly catch: ErrorRequestHandler = (error: unknown, _request, response, next): void => {
     let status: number = StatusCodes.INTERNAL_SERVER_ERROR;
     let message = 'Внутренняя ошибка сервера.';
-    if (error instanceof HttpError) {
+    if (error instanceof DtoValidationError) {
+      status = StatusCodes.BAD_REQUEST;
+      message = error.message;
+    } else if (error instanceof HttpError) {
       ({ status, message } = error);
     } else if (error instanceof OfferNotFoundError) {
       status = StatusCodes.NOT_FOUND;
@@ -46,6 +57,7 @@ export class ExceptionFilter {
       next(error);
       return;
     }
-    response.status(status).json({ error: message });
+    const details = error instanceof DtoValidationError ? error.details : undefined;
+    response.status(status).json({ error: message, details });
   };
 }

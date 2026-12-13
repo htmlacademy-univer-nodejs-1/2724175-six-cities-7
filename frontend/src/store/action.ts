@@ -115,7 +115,6 @@ export const registerUser = createAsyncThunk<void, UserRegister, ThunkConfig>(
         payload.append('avatar', avatar);
         await api.post(ApiRoute.Avatar, payload, { headers: { Authorization: `Bearer ${token}` } });
       } finally {
-        // Регистрация уже завершилась, даже если отдельно не загрузился аватар.
         history.push(AppRoute.Login);
       }
       return;
