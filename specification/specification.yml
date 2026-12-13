@@ -4,6 +4,7 @@ info:
   description: |-
     Список ресурсов и маршрутов REST API сервиса «Шесть городов».
     Без действительного токена публичные маршруты доступны как гостю, закрытые возвращают 401.
+    Для JSON-запросов слишком большое тело возвращает 413, неподдерживаемая кодировка — 415.
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -417,13 +418,36 @@ paths:
       tags: [images]
       summary: Загрузка изображения
       operationId: uploadImage
-      description: Загрузка пока не реализована.
+      description: Один файл JPG или PNG до 5 МБ. Возвращает путь для `previewImage` и `images`.
       security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
       responses:
+        '201':
+          description: Изображение загружено
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url:
+                    type: string
+                    format: uri-reference
+                    example: /upload/Spn4MpvyPq9Hq9TSaB-LJ.jpg
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
 
 components:
   securitySchemes:
@@ -443,13 +467,6 @@ components:
         $ref: '#/components/schemas/Id'
 
   responses:
-    NotImplemented:
-      description: Операция пока не реализована
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-
     ValidationError:
       description: Переданные данные не прошли валидацию
       content:
@@ -557,6 +574,7 @@ components:
           type: string
           minLength: 1
           maxLength: 15
+          pattern: '\S'
           example: Меломан
         email:
           type: string
@@ -572,6 +590,7 @@ components:
         avatarPath:
           type: string
           format: uri
+          pattern: '^[Hh][Tt][Tt][Pp][Ss]?://[^/?#]+/[^?#]*\.(?:[Jj][Pp][Gg]|[Pp][Nn][Gg])(?:[?#].*)?$'
           description: Необязательная HTTP(S)-ссылка на аватар с расширением .jpg или .png
           example: https://14.design.htmlacademy.pro/avatars/music.jpg
 
@@ -598,6 +617,13 @@ components:
         token:
           type: string
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+    OfferImage:
+      type: string
+      format: uri-reference
+      pattern: '^(?:[Hh][Tt][Tt][Pp][Ss]?://|/upload/[A-Za-z0-9_-]{21}\.(?:jpg|png)$)'
+      description: Абсолютная ссылка HTTP(S) или путь из ответа POST /images.
+      example: https://14.design.htmlacademy.pro/dusseldorf/preview.jpg
 
     OfferPreview:
       type: object
@@ -627,9 +653,7 @@ components:
         city:
           $ref: '#/components/schemas/City'
         previewImage:
-          type: string
-          format: uri
-          example: https://14.design.htmlacademy.pro/dusseldorf/preview.jpg
+          $ref: '#/components/schemas/OfferImage'
         isPremium:
           type: boolean
           example: false
@@ -640,7 +664,7 @@ components:
             - minimum: 1
               maximum: 5
               multipleOf: 0.1
-          description: 0, если оценок ещё нет; иначе от 1 до 5 с точностью до одного знака после запятой
+          description: Рейтинг из TSV или средняя оценка комментариев после первого комментария. Для нового предложения без оценок — 0.
           example: 4.2
         commentCount:
           type: integer
@@ -661,8 +685,7 @@ components:
               minItems: 6
               maxItems: 6
               items:
-                type: string
-                format: uri
+                $ref: '#/components/schemas/OfferImage'
               example:
                 - https://14.design.htmlacademy.pro/dusseldorf/1.jpg
                 - https://14.design.htmlacademy.pro/dusseldorf/2.jpg
@@ -701,27 +724,24 @@ components:
           type: string
           minLength: 10
           maxLength: 100
+          pattern: '\S'
           example: Музыкальный лофт в Дюссельдорфе
         description:
           type: string
           minLength: 20
           maxLength: 1024
+          pattern: '\S'
           example: Лофт с кирпичными стенами, коллекцией винила и удобной зоной отдыха.
         city:
           $ref: '#/components/schemas/City'
         previewImage:
-          type: string
-          format: uri
-          pattern: '^[Hh][Tt][Tt][Pp][Ss]?://'
-          example: https://14.design.htmlacademy.pro/dusseldorf/preview.jpg
+          $ref: '#/components/schemas/OfferImage'
         images:
           type: array
           minItems: 6
           maxItems: 6
           items:
-            type: string
-            format: uri
-            pattern: '^[Hh][Tt][Tt][Pp][Ss]?://'
+            $ref: '#/components/schemas/OfferImage'
         isPremium:
           type: boolean
           example: false
@@ -761,24 +781,22 @@ components:
           type: string
           minLength: 10
           maxLength: 100
+          pattern: '\S'
         description:
           type: string
           minLength: 20
           maxLength: 1024
+          pattern: '\S'
         city:
           $ref: '#/components/schemas/City'
         previewImage:
-          type: string
-          format: uri
-          pattern: '^[Hh][Tt][Tt][Pp][Ss]?://'
+          $ref: '#/components/schemas/OfferImage'
         images:
           type: array
           minItems: 6
           maxItems: 6
           items:
-            type: string
-            format: uri
-            pattern: '^[Hh][Tt][Tt][Pp][Ss]?://'
+            $ref: '#/components/schemas/OfferImage'
         isPremium:
           type: boolean
         housingType:
@@ -835,6 +853,7 @@ components:
           type: string
           minLength: 5
           maxLength: 1024
+          pattern: '\S'
           example: Отличное место для отдыха, рекомендую!
         rating:
           type: integer

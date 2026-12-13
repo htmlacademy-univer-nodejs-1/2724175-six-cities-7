@@ -1,4 +1,5 @@
 import { OFFER_LIMITS } from '../constants/offer-limits.js';
+import { isOfferImage } from './image-reference.js';
 
 export function text(value: string, field: string, min: number, max: number): string {
   if (value.length < min || value.length > max) {
@@ -15,11 +16,18 @@ export function choice<T extends string>(value: string, values: readonly T[], fi
   return result;
 }
 
-export function photos(images: string[]): string[] {
-  if (images.length !== OFFER_LIMITS.imagesCount || images.some((image) => !image)) {
-    throw new Error(`Фотографии: требуется ровно ${OFFER_LIMITS.imagesCount} непустых ссылок.`);
+export function offerImage(value: string, field: string): string {
+  if (!isOfferImage(value)) {
+    throw new Error(`${field}: ожидается ссылка HTTP(S) или путь к загруженному изображению.`);
   }
-  return images;
+  return value;
+}
+
+export function photos(images: string[]): string[] {
+  if (images.length !== OFFER_LIMITS.imagesCount) {
+    throw new Error(`Фотографии: требуется ровно ${OFFER_LIMITS.imagesCount} ссылок.`);
+  }
+  return images.map((image) => offerImage(image, 'Фотография'));
 }
 
 export function email(value: string): string {

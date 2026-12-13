@@ -12,6 +12,7 @@ export class LoginBody {
 
 export class RegisterBody extends LoginBody {
   @Length(USER_LIMITS.name.min, USER_LIMITS.name.max)
+  @Matches(/\S/)
   public name!: string;
 
   @IsEnum(UserType)

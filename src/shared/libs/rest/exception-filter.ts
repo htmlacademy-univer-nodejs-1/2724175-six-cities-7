@@ -32,6 +32,9 @@ export class ExceptionFilter {
       } else if (error.type === 'entity.too.large') {
         status = StatusCodes.REQUEST_TOO_LONG;
         message = 'Тело запроса слишком большое.';
+      } else if (error.type === 'charset.unsupported' || error.type === 'encoding.unsupported') {
+        status = StatusCodes.UNSUPPORTED_MEDIA_TYPE;
+        message = 'Кодировка тела запроса не поддерживается.';
       }
     }
     if (status >= 500) {

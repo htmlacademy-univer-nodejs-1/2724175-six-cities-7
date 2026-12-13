@@ -1,4 +1,5 @@
 import { Expose, plainToInstance, Type } from 'class-transformer';
+import { isAvatarReference } from '../../shared/helpers/image-reference.js';
 import { CommentDocument } from '../../shared/modules/comment/comment.model.js';
 import { OfferDocument } from '../../shared/modules/offer/offer.model.js';
 import { UserEntity } from '../../shared/modules/user/user.model.js';
@@ -45,7 +46,7 @@ const options = { excludeExtraneousValues: true };
 export function userResponse(user: Pick<UserEntity, 'id' | 'name' | 'email' | 'avatar' | 'type'>): UserResponse {
   return plainToInstance(UserResponse, {
     id: user.id, name: user.name, email: user.email, type: user.type,
-    avatarPath: user.avatar || '/static/default-avatar.jpg'
+    avatarPath: user.avatar && isAvatarReference(user.avatar) ? user.avatar : '/static/default-avatar.jpg'
   }, options);
 }
 

@@ -5,7 +5,7 @@ import { UpdateOfferDto } from './dto/update-offer.dto.js';
 import { OfferDocument } from './offer.model.js';
 
 export interface OfferService extends DocumentExists {
-  create(offer: CreateOfferDto): Promise<OfferDocument>;
+  create(offer: CreateOfferDto, importedRating?: number): Promise<OfferDocument>;
   findById(id: string): Promise<OfferDocument | null>;
   find(count?: number): Promise<OfferDocument[]>;
   findPremiumByCity(city: CityName): Promise<OfferDocument[]>;

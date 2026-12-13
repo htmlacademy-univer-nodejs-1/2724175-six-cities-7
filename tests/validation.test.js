@@ -66,6 +66,18 @@ test('неправильные поля заготовки отклоняютс�
   }
 });
 
+test('парсеры TSV и заготовок отклоняют произвольный текст вместо ссылок на изображения', () => {
+  const offer = new OfferGenerator([parseTemplate(template)]).generate();
+  for (const [imageFields, name] of [
+    [{ previewImage: 'photo.jpg' }, 'Превью'],
+    [{ images: ['ftp://example.com/image.jpg', ...offer.images.slice(1)] }, 'Фотография']
+  ]) {
+    const message = new RegExp(name);
+    assert.throws(() => parseTemplate({ ...template, ...imageFields }), message);
+    assert.throws(() => parseOffer(serializeOffer({ ...offer, ...imageFields }).trimEnd()), message);
+  }
+});
+
 test('границы из общих ограничений принимаются парсером', () => {
   for (const boundary of ['min', 'max']) {
     const offer = new OfferGenerator([parseTemplate(template)]).generate();

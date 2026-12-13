@@ -148,6 +148,7 @@ npm run cli -- --import generated/offers.tsv 'mongodb://admin:test@127.0.0.1:270
 ### Ручная проверка авторизации
 
 Получите токен через `POST /users/login` и подставьте его в `@token` в файлах `.http`.
+Пример `POST /images` — в `src/app/controllers/images.http`.
 
 ## База данных MongoDB
 
