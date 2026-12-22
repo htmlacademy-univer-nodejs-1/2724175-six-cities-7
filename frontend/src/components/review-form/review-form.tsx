@@ -11,7 +11,7 @@ type ReviewFormProps = {
 
 const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
   const [text, setText] = useState<string>('');
-  const [rating, setRating] = useState<number>(0);
+  const [rating, setRating] = useState<number | null>(null);
   const isSubmiting = submitStatus === SubmitStatus.Pending;
 
   const handleTextareaChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -25,6 +25,10 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
   const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (rating === null) {
+      return;
+    }
+
     onSubmit({
       comment: text,
       rating
@@ -34,7 +38,7 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
   useEffect(() => {
     if (submitStatus === SubmitStatus.Fullfilled) {
       setText('');
-      setRating(0);
+      setRating(null);
     }
 
   }, [submitStatus]);
@@ -45,12 +49,13 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
         Your review
       </label>
       <div className="reviews__rating-form form__rating">
-        {Array.from({ length: STARS_COUNT}, (_,i) => (
+        {Array.from({ length: STARS_COUNT }, (_, i) => (
           <Fragment key={`Star ${STARS_COUNT - i}`}>
             <input
               className="form__rating-input visually-hidden"
               name="rating"
-              defaultValue={STARS_COUNT - i}
+              aria-label={`${STARS_COUNT - i} / ${STARS_COUNT}`}
+              value={STARS_COUNT - i}
               id={`${STARS_COUNT - i}-stars`}
               type="radio"
               checked={STARS_COUNT - i === rating}
@@ -68,6 +73,17 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
           </Fragment>
         ))}
       </div>
+      <label>
+        <input
+          type="radio"
+          name="rating"
+          value={0}
+          checked={rating === 0}
+          onChange={handleInputChange}
+          disabled={isSubmiting}
+        />
+        0 stars
+      </label>
       <textarea
         className="reviews__textarea form__textarea"
         id="review"
@@ -84,7 +100,7 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
             between <b className="reviews__text-amount">{MIN_COMMENT_LENGTH} and {MAX_COMMENT_LENGTH} characters</b>.
         </p>
         <button
-          disabled={isSubmiting || !rating || (text.length < MIN_COMMENT_LENGTH || text.length > MAX_COMMENT_LENGTH)}
+          disabled={isSubmiting || rating === null || (text.length < MIN_COMMENT_LENGTH || text.length > MAX_COMMENT_LENGTH)}
           className="reviews__submit form__submit button"
           type="submit"
         >

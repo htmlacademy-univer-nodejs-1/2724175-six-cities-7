@@ -1,5 +1,5 @@
 import { IsInt, Length, Matches, Max, Min } from 'class-validator';
-import { OFFER_LIMITS } from '../../shared/constants/offer-limits.js';
+import { COMMENT_RATING } from '../../shared/constants/offer-limits.js';
 
 export class CreateCommentBody {
   @Length(5, 1024)
@@ -7,7 +7,7 @@ export class CreateCommentBody {
   public text!: string;
 
   @IsInt()
-  @Min(OFFER_LIMITS.rating.min)
-  @Max(OFFER_LIMITS.rating.max)
+  @Min(COMMENT_RATING.min)
+  @Max(COMMENT_RATING.max)
   public rating!: number;
 }

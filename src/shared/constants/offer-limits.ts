@@ -10,6 +10,8 @@ export const OFFER_LIMITS = {
   longitude: { min: -180, max: 180 }
 } as const;
 
+export const COMMENT_RATING = { min: 0, max: 5 } as const;
+
 export const USER_LIMITS = {
   name: { min: 1, max: 15 },
   password: { min: 6, max: 12 }

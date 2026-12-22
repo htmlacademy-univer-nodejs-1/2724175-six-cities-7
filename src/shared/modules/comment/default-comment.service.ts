@@ -22,14 +22,31 @@ export class DefaultCommentService implements CommentService {
     const document = await this.commentModel.create({ text, rating, author, offer }) as unknown as CommentDocument;
     try {
       const result = await this.offerModel.updateOne({ _id: offer }, [
-        { $set: {
-          ratingSum: { $add: [{ $ifNull: ['$ratingSum', 0] }, rating] },
-          commentCount: { $add: [{ $ifNull: ['$commentCount', 0] }, 1] }
-        } },
-        { $set: { rating: { $divide: [{ $floor: { $add: [
-          { $multiply: [{ $divide: ['$ratingSum', '$commentCount'] }, 10] }, 0.5]
-        } }, 10] } } }
-      ]).exec();
+        {
+          $set: {
+            ratingSum: { $add: [{ $ifNull: ['$ratingSum', 0] }, rating] },
+            commentCount: { $add: [{ $ifNull: ['$commentCount', 0] }, 1] }
+          }
+        },
+        {
+          $set: {
+            rating: {
+              $divide: [
+                {
+                  $floor: {
+                    $add: [
+                      { $multiply: [{ $divide: ['$ratingSum', '$commentCount'] }, 10] },
+                      0.5
+                    ]
+                  }
+                },
+                10
+              ]
+            }
+          }
+        }
+      ])
+        .exec();
       if (!result.matchedCount) {
         throw new OfferNotFoundError();
       }

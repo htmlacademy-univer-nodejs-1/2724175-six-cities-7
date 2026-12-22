@@ -174,7 +174,14 @@ const OfferForm = <T extends Offer | NewOffer>({
         return (
           <div className="form__input-wrapper" key={field}>
             <label htmlFor={field} className="offer-form__label">Gallery image {number}</label>
-            <input className="form__input offer-form__text-input" id={field} name={field} type="url" required defaultValue={images[index]} />
+            <input
+              className="form__input offer-form__text-input"
+              id={field}
+              name={field}
+              type="url"
+              required
+              defaultValue={images[index]}
+            />
           </div>
         );
       })}

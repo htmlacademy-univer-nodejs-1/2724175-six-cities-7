@@ -17,9 +17,18 @@ export class FavoritesController extends Controller {
     const requireUser = new RequireUserMiddleware();
     const offerId = new ValidateObjectIdMiddleware('offerId');
     const offerExists = new DocumentExistsMiddleware(offers, 'offerId', 'Предложение не найдено.');
-    this.addRoute({ method: 'get', path: '/', handler: this.index, middleware: [requireUser] });
-    this.addRoute({ method: 'post', path: '/:offerId', handler: this.create, middleware: [requireUser, offerId, offerExists] });
-    this.addRoute({ method: 'delete', path: '/:offerId', handler: this.delete, middleware: [requireUser, offerId, offerExists] });
+    this.addRoute({
+      method: 'get', path: '/', handler: this.index,
+      middleware: [requireUser]
+    });
+    this.addRoute({
+      method: 'post', path: '/:offerId', handler: this.create,
+      middleware: [requireUser, offerId, offerExists]
+    });
+    this.addRoute({
+      method: 'delete', path: '/:offerId', handler: this.delete,
+      middleware: [requireUser, offerId, offerExists]
+    });
   }
 
   private async index(_request: Request, response: PrivateResponse): Promise<void> {
