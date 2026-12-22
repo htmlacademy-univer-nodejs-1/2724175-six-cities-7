@@ -31,12 +31,25 @@ export type ApiComment = {
 };
 
 const toUser = ({ name, email, avatarPath, type }: ApiUser): User => ({
-  name, email, avatarUrl: resolveAssetUrl(avatarPath), isPro: type === 'pro',
+  name,
+  email,
+  avatarUrl: resolveAssetUrl(avatarPath),
+  isPro: type === 'pro',
 });
 
-export const toPreview = ({ city, housingType, previewImage, id, title, price, rating, isFavorite, isPremium, location }: ApiOfferPreview): OfferPreview => ({
-  id, title, price, rating, isFavorite, isPremium, location,
-  city: { name: city, location: CityLocation[city] }, type: housingType, previewImage: resolveAssetUrl(previewImage),
+export const toPreview = ({
+  city, housingType, previewImage, id, title, price, rating, isFavorite, isPremium, location
+}: ApiOfferPreview): OfferPreview => ({
+  id,
+  title,
+  price,
+  rating,
+  isFavorite,
+  isPremium,
+  location,
+  city: { name: city, location: CityLocation[city] },
+  type: housingType,
+  previewImage: resolveAssetUrl(previewImage),
 });
 
 export const toOffer = (offer: ApiOffer): Offer => ({
@@ -50,17 +63,39 @@ export const toOffer = (offer: ApiOffer): Offer => ({
 });
 
 export const toComment = ({ id, text, postDate, rating, author }: ApiComment): Comment => ({
-  id, comment: text, date: postDate, rating, user: toUser(author),
+  id,
+  comment: text,
+  date: postDate,
+  rating,
+  user: toUser(author),
 });
 
 type ApiOfferBody = {
-  title: string; description: string; price: number; city: CityName; location: Location;
-  previewImage: string; images: string[]; isPremium: boolean; housingType: Type;
-  roomsCount: number; guestsCount: number; amenities: string[];
+  title: string;
+  description: string;
+  price: number;
+  city: CityName;
+  location: Location;
+  previewImage: string;
+  images: string[];
+  isPremium: boolean;
+  housingType: Type;
+  roomsCount: number;
+  guestsCount: number;
+  amenities: string[];
 };
 
 export const toOfferBody = (offer: NewOffer): ApiOfferBody => ({
-  title: offer.title, description: offer.description, price: offer.price, city: offer.city.name,
-  location: offer.location, previewImage: offer.previewImage, images: offer.images, isPremium: offer.isPremium,
-  housingType: offer.type, roomsCount: offer.bedrooms, guestsCount: offer.maxAdults, amenities: offer.goods,
+  title: offer.title,
+  description: offer.description,
+  price: offer.price,
+  city: offer.city.name,
+  location: offer.location,
+  previewImage: offer.previewImage,
+  images: offer.images,
+  isPremium: offer.isPremium,
+  housingType: offer.type,
+  roomsCount: offer.bedrooms,
+  guestsCount: offer.maxAdults,
+  amenities: offer.goods,
 });

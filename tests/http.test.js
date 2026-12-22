@@ -45,7 +45,17 @@ async function start(t, overrides = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'six-cities-upload-test-'));
   const uploadDirectory = join(directory, 'files');
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const config = { UPLOAD_DIRECTORY: uploadDirectory, PORT: 0, DB_HOST: '127.0.0.1', DB_PORT: 27017, DB_USER: 'test', DB_PASSWORD: 'test', DB_NAME: 'test', SALT: salt, JWT_SECRET: secret };
+  const config = {
+    UPLOAD_DIRECTORY: uploadDirectory,
+    PORT: 0,
+    DB_HOST: '127.0.0.1',
+    DB_PORT: 27017,
+    DB_USER: 'test',
+    DB_PASSWORD: 'test',
+    DB_NAME: 'test',
+    SALT: salt,
+    JWT_SECRET: secret
+  };
   container.rebind(Component.Config).toConstantValue({ get: (key) => config[key] });
   container.rebind(Component.DatabaseClient).toConstantValue({ connect: async () => {}, disconnect: async () => {} });
   container.rebind(Component.OfferService).toConstantValue({
@@ -304,6 +314,24 @@ test('комментарии можно добавить и прочитать, 
   assert.equal((await request(path, { ...json('{}'), method: 'PATCH' })).status, 404);
   assert.equal((await request(`/offers/${missingId}/comments`)).status, 404);
   assert.equal((await authorized(path, json(JSON.stringify({ ...commentBody, authorId: missingId })))).status, 400);
+});
+
+test('комментарий принимает целые оценки от 0 до 5 включительно', async (t) => {
+  const { authorized } = await start(t, {
+    comments: {
+      create: async (dto) => ({ ...dto, id, author: user, postDate: fields.postDate })
+    }
+  });
+  const path = `/offers/${id}/comments`;
+  for (const rating of [0, 1, 2, 3, 4, 5]) {
+    const response = await authorized(path, json(JSON.stringify({ ...commentBody, rating })));
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).rating, rating);
+  }
+  for (const rating of [undefined, null, -1, 6, 0.5]) {
+    const response = await authorized(path, json(JSON.stringify({ ...commentBody, rating })));
+    assert.equal(response.status, 400);
+  }
 });
 
 test('валидация отклоняет некорректные ObjectId и query до вызова сервисов', async (t) => {

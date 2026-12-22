@@ -107,7 +107,7 @@ describe('сервисы MongoDB', { skip: !uri }, () => {
 
   it('пересчитывает среднее после каждой оценки без накопления округлений', async () => {
     const offer = await offers.create(offerInput(user._id));
-    const ratings = [1, 2, 2, 5, 3, 4, 1];
+    const ratings = [0, 1, 2, 2, 5, 3, 4, 1];
     let sum = 0;
     for (const [index, rating] of ratings.entries()) {
       const comment = await comments.create({ text: 'Тестовый комментарий', rating, author: other._id, offer: offer._id });

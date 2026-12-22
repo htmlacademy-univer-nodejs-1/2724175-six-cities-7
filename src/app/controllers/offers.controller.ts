@@ -20,12 +20,35 @@ export class OffersController extends Controller {
     const offerId = new ValidateObjectIdMiddleware('offerId');
     const offerExists = new DocumentExistsMiddleware(offers, 'offerId', 'Предложение не найдено.');
     const requireUser = new RequireUserMiddleware();
-    this.addRoute({ method: 'get', path: '/', handler: this.index, middleware: [new ValidateDtoMiddleware(OfferListQuery, 'query')] });
-    this.addRoute({ method: 'post', path: '/', handler: this.create, middleware: [requireUser, new ValidateDtoMiddleware(OfferBody)] });
-    this.addRoute({ method: 'get', path: '/cities/:city/premium', handler: this.premium, middleware: [new ValidateDtoMiddleware(PremiumParams, 'params')] });
-    this.addRoute({ method: 'get', path: '/:offerId', handler: this.show, middleware: [offerId, offerExists] });
-    this.addRoute({ method: 'patch', path: '/:offerId', handler: this.update, middleware: [requireUser, offerId, new ValidateDtoMiddleware(OfferBody, 'body', true), offerExists] });
-    this.addRoute({ method: 'delete', path: '/:offerId', handler: this.delete, middleware: [requireUser, offerId, offerExists] });
+    this.addRoute({
+      method: 'get', path: '/', handler: this.index,
+      middleware: [new ValidateDtoMiddleware(OfferListQuery, 'query')]
+    });
+    this.addRoute({
+      method: 'post', path: '/', handler: this.create,
+      middleware: [requireUser, new ValidateDtoMiddleware(OfferBody)]
+    });
+    this.addRoute({
+      method: 'get', path: '/cities/:city/premium', handler: this.premium,
+      middleware: [new ValidateDtoMiddleware(PremiumParams, 'params')]
+    });
+    this.addRoute({
+      method: 'get', path: '/:offerId', handler: this.show,
+      middleware: [offerId, offerExists]
+    });
+    this.addRoute({
+      method: 'patch', path: '/:offerId', handler: this.update,
+      middleware: [
+        requireUser,
+        offerId,
+        new ValidateDtoMiddleware(OfferBody, 'body', true),
+        offerExists
+      ]
+    });
+    this.addRoute({
+      method: 'delete', path: '/:offerId', handler: this.delete,
+      middleware: [requireUser, offerId, offerExists]
+    });
   }
 
   private async index(request: Request<Record<string, string>, unknown, unknown, OfferListQuery>, response: AuthResponse): Promise<void> {

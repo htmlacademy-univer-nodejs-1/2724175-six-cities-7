@@ -20,11 +20,23 @@ export class UsersController extends Controller {
     private readonly uploadStorage: UploadStorage
   ) {
     super();
-    this.addRoute({ method: 'post', path: '/register', handler: this.create, middleware: [new RequireGuestMiddleware(), new ValidateDtoMiddleware(RegisterBody)] });
-    this.addRoute({ method: 'post', path: '/login', handler: this.login, middleware: [new ValidateDtoMiddleware(LoginBody)] });
+    this.addRoute({
+      method: 'post', path: '/register', handler: this.create,
+      middleware: [new RequireGuestMiddleware(), new ValidateDtoMiddleware(RegisterBody)]
+    });
+    this.addRoute({
+      method: 'post', path: '/login', handler: this.login,
+      middleware: [new ValidateDtoMiddleware(LoginBody)]
+    });
     const requireUser = new RequireUserMiddleware();
-    this.addRoute({ method: 'get', path: '/login/me', handler: this.me, middleware: [requireUser] });
-    this.addRoute({ method: 'post', path: '/avatar', handler: this.uploadAvatar, middleware: [requireUser, new UploadFileMiddleware('avatar')] });
+    this.addRoute({
+      method: 'get', path: '/login/me', handler: this.me,
+      middleware: [requireUser]
+    });
+    this.addRoute({
+      method: 'post', path: '/avatar', handler: this.uploadAvatar,
+      middleware: [requireUser, new UploadFileMiddleware('avatar')]
+    });
   }
 
   private async create(request: Request<Record<string, string>, unknown, RegisterBody>, response: Response): Promise<void> {

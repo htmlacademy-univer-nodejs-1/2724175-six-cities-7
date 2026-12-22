@@ -659,12 +659,10 @@ components:
           example: false
         rating:
           type: number
-          oneOf:
-            - enum: [0]
-            - minimum: 1
-              maximum: 5
-              multipleOf: 0.1
-          description: Рейтинг из TSV или средняя оценка комментариев после первого комментария. Для нового предложения без оценок — 0.
+          minimum: 0
+          maximum: 5
+          multipleOf: 0.1
+          description: До первого комментария — рейтинг из TSV (1–5) или 0 у нового предложения. Затем — средняя оценка всех комментариев, включая оценки 0, с точностью до десятых.
           example: 4.2
         commentCount:
           type: integer
@@ -833,7 +831,7 @@ components:
           example: Отличное место для отдыха, рекомендую!
         rating:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 5
           example: 4
         postDate:
@@ -857,7 +855,7 @@ components:
           example: Отличное место для отдыха, рекомендую!
         rating:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 5
           example: 4
 

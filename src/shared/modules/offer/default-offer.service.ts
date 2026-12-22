@@ -39,13 +39,19 @@ export class DefaultOfferService implements OfferService {
     if (!Number.isSafeInteger(count) || count < 1) {
       throw new Error('Количество предложений должно быть положительным целым числом.');
     }
-    return this.offerModel.find().sort({ postDate: -1, _id: -1 }).limit(count)
-      .populate('author', '-password').exec() as unknown as Promise<OfferDocument[]>;
+    return this.offerModel.find()
+      .sort({ postDate: -1, _id: -1 })
+      .limit(count)
+      .populate('author', '-password')
+      .exec() as unknown as Promise<OfferDocument[]>;
   }
 
   public async findPremiumByCity(city: CityName): Promise<OfferDocument[]> {
     return this.offerModel.find({ 'city.name': city, isPremium: true })
-      .sort({ postDate: -1, _id: -1 }).limit(3).populate('author', '-password').exec() as unknown as Promise<OfferDocument[]>;
+      .sort({ postDate: -1, _id: -1 })
+      .limit(3)
+      .populate('author', '-password')
+      .exec() as unknown as Promise<OfferDocument[]>;
   }
 
   public async findFavorites(userId: string): Promise<OfferDocument[]> {
@@ -57,10 +63,18 @@ export class DefaultOfferService implements OfferService {
   public async updateById(id: string, dto: UpdateOfferDto): Promise<OfferDocument | null> {
     const { title, description, city, previewImage, images, isPremium,
       housingType, roomsCount, guestsCount, price, amenities, location } = dto;
-    return this.offerModel.findOneAndUpdate({ _id: id }, { $set: {
-      title, description, city, previewImage, images, isPremium,
-      housingType, roomsCount, guestsCount, price, amenities, location
-    } }, { new: true }).populate('author', '-password').exec() as unknown as Promise<OfferDocument | null>;
+    return this.offerModel.findOneAndUpdate(
+      { _id: id },
+      {
+        $set: {
+          title, description, city, previewImage, images, isPremium,
+          housingType, roomsCount, guestsCount, price, amenities, location
+        }
+      },
+      { new: true }
+    )
+      .populate('author', '-password')
+      .exec() as unknown as Promise<OfferDocument | null>;
   }
 
   public async deleteById(id: string): Promise<OfferDocument | null> {
