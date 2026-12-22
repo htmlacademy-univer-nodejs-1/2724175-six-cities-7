@@ -19,8 +19,19 @@ export class CommentsController extends Controller {
     const offerId = new ValidateObjectIdMiddleware('offerId');
     const offerExists = new DocumentExistsMiddleware(offers, 'offerId', 'Предложение не найдено.');
     const requireUser = new RequireUserMiddleware();
-    this.addRoute({ method: 'get', path, handler: this.index, middleware: [offerId, offerExists] });
-    this.addRoute({ method: 'post', path, handler: this.create, middleware: [requireUser, offerId, new ValidateDtoMiddleware(CreateCommentBody), offerExists] });
+    this.addRoute({
+      method: 'get', path, handler: this.index,
+      middleware: [offerId, offerExists]
+    });
+    this.addRoute({
+      method: 'post', path, handler: this.create,
+      middleware: [
+        requireUser,
+        offerId,
+        new ValidateDtoMiddleware(CreateCommentBody),
+        offerExists
+      ]
+    });
   }
 
   private async index(request: Request<OfferParams>, response: Response): Promise<void> {
